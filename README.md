@@ -1,13 +1,12 @@
-# 🔐 HashCrypt
+# ☠ HashCrypt — Danger Console
 
-**Educational hash identification & credential-cracking console** — a Python-based
-security auditing tool that identifies hash algorithms automatically, runs
-multi-threaded / multi-process dictionary and brute-force attacks, tracks live
-progress in a CLI or web dashboard, and logs every session to a local SQLite audit
-database.
+**Hash identification & credential-cracking console** — a Python-based offensive
+security tool that identifies hash algorithms automatically, runs multi-threaded /
+multi-process dictionary and brute-force attacks, tracks live progress in a CLI or
+web dashboard, and logs every session to a local SQLite audit database.
 
-> ⚠️ **Authorized use only** — audit your own accounts, lab environments, CTFs and
-> systems you have written permission to test. See `LICENSE` (MIT + ethics notice).
+> ⚠️ **DANGER MODE** — dual-use tooling. The operator assumes full responsibility
+> for its use and for compliance with applicable laws.
 
 ---
 
@@ -26,16 +25,16 @@ audit history with CRACKED/FAILED badges:
   █   █ █   █     █ █   █ █   █ █  █    █   █       █
   █   █ █   █ ████  █   █  ███  █   █   █   █       █
 
-──────⚡ HASHCRYPT  ·  credential auditing console ⚡──────
+──────☠  DANGER ZONE  ·  offensive credential ops  ☠──────
 
-╔════════════════════════════┤  console  ├═══════════════════════════════╗
+╔════════════════════════════┤  danger  ├════════════════════════════════╗
 ║   HashCrypt v2.0.0  — multi-hash identification & cracking             ║
 ║   engine   :  hashlib · threads · processes · abort-safe               ║
 ║   wordlists:  wordlists/ · /usr/share/wordlists/*                      ║
 ║   commands :  identify · crack · history · stats · web                 ║
-║   license  :  MIT — free to fork for security coursework               ║
+║   palette  :  ⚠ DANGER — weaponized console build ⚠                    ║
 ╚════════════════════════════════════════════════════════════════════════╝
-⚠ Authorized use only — audit hashes/credentials you own or have permission to test ⚠
+☠☠☠  destructive capability — operator assumes full responsibility  ☠☠☠
 ```
 
 ---
@@ -229,4 +228,4 @@ pyproject.toml        pip-installable, `hashcrypt` console command
 
 ## License
 
-MIT — see `LICENSE`. Forking for coursework is welcome and encouraged.
+MIT — see `LICENSE`.

@@ -18,7 +18,7 @@ Supported algorithms (plug directly into hashlib):
     md5, sha1, sha224, sha256, sha384, sha512, sha3_224, sha3_256, sha3_384,
     sha3_512, blake2b, blake2s  +  ntlm (MD4 of UTF-16LE, pure-python fallback)
 
-Educational tool — use only on hashes you are authorized to audit.
+Offensive-security tooling — the operator assumes full responsibility for use.
 """
 
 from __future__ import annotations

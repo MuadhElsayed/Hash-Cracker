@@ -40,7 +40,7 @@ _USE_COLOR = sys.stdout.isatty()      # never emit codes into pipes/logs
 
 # ---------------------------------------------------------------------------
 # Banner — a programmatically-rendered pixel-art logotype (no trailing
-# whitespace, guaranteed alignment) + framed info panel.
+# whitespace, guaranteed alignment) + framed info panel. DANGER palette.
 # ---------------------------------------------------------------------------
 
 _PIXEL_FONT: dict[str, list[str]] = {
@@ -60,10 +60,9 @@ _PIXEL_FONT: dict[str, list[str]] = {
           "#    ", "#    ", "#    "],
     "T": ["#####", "  #  ", "  #  ", "  #  ",
           "  #  ", "  #  ", "  #  "],
-    "#": ["  ###  ", " ##    ", " ####  ", "###### ", " ##  ## ",
-          " ##  ## ", "  ####  "],   # decorative key glyph (unused in word)
 }
-_ROW_COLORS = [CYAN, CYAN, BLUE, BLUE, BLUE, CYAN, CYAN]
+_ROW_COLORS = [RED, RED, RED, RED, RED, RED, RED]   # danger palette
+_ACCENT = RED
 
 
 def _logo_lines(text: str) -> list[str]:
@@ -112,21 +111,21 @@ def _banner() -> str:
     for row, colr in zip(_logo_lines("HASHCRYPT"), _ROW_COLORS):
         lines.append(c(("  " + row), colr))
     lines.append("")
-    lines.append(c(_center("⚡ HASHCRYPT  ·  credential auditing console ⚡", 60, "─"), DIM))
+    lines.append(c(_center("☠  DANGER ZONE  ·  offensive credential ops  ☠", 60, "─"), RED))
     lines.append("")
 
     info = [
-        c(f"  {BOLD}HashCrypt{RESET if _USE_COLOR else ''} v{__version__}", CYAN)
+        c(f"  {BOLD}HashCrypt{RESET if _USE_COLOR else ''} v{__version__}", RED)
         + c("  — multi-hash identification & cracking", DIM),
         c("  engine   :", DIM) + "  hashlib · threads · processes · abort-safe",
         c("  wordlists:", DIM) + "  wordlists/ · /usr/share/wordlists/*",
         c("  commands :", DIM) + "  identify · crack · history · stats · web",
-        c("  license  :", DIM) + "  MIT — free to fork for security coursework",
+        c("  palette  :", DIM) + "  ⚠ DANGER — weaponized console build ⚠",
     ]
-    lines += _panel(info, " console ", 74)
+    lines += _panel(info, " danger ", 74)
     lines.append(c(_center(
-        "⚠ Authorized use only — audit hashes/credentials you own or have "
-        "permission to test ⚠", 74, "─"), RED))
+        "☠☠☠  destructive capability — operator assumes full responsibility  ☠☠☠",
+        74, "─"), RED))
     lines.append("")
     return "\n".join(lines)
 
@@ -204,11 +203,13 @@ def c_dim(s: str) -> str:
 
 
 def c_Y(s: str) -> str:
-    return s if not _USE_COLOR else f"{YELLOW}{s}{RESET}"
+    """Danger-palette bar color."""
+    return s if not _USE_COLOR else f"{RED}{s}{RESET}"
 
 
 def c_C(s: str) -> str:
-    return s if not _USE_COLOR else f"{CYAN}{s}{RESET}"
+    """Danger-palette accent (was cyan)."""
+    return s if not _USE_COLOR else f"{RED}{s}{RESET}"
 
 
 # ---------------------------------------------------------------------------
@@ -455,9 +456,8 @@ def cmd_stats(args) -> int:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         prog="hashcrypt",
-        description="Educational multi-threaded hash cracker with auto "
-                    "identification, dictionary & brute-force engines, and "
-                    "SQLite audit logging.",
+        description="Multi-threaded hash cracker with auto identification, "
+                    "dictionary & brute-force engines, and SQLite audit logging.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument("--version", action="version", version=f"HashCrypt v{__version__}")
     parser.add_argument("--no-color", action="store_true",
