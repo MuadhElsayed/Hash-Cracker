@@ -28,7 +28,7 @@ audit history with CRACKED/FAILED badges:
 ──────☠  DANGER ZONE  ·  offensive credential ops  ☠──────
 
 ╔════════════════════════════┤  danger  ├════════════════════════════════╗
-║   HashCrypt v2.0.0  — multi-hash identification & cracking             ║
+║   HashCrypt v2.1.0  — multi-hash identification & cracking             ║
 ║   engine   :  hashlib · threads · processes · abort-safe               ║
 ║   wordlists:  wordlists/ · /usr/share/wordlists/*                      ║
 ║   commands :  identify · crack · history · stats · web                 ║
