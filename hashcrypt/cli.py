@@ -61,71 +61,101 @@ _PIXEL_FONT: dict[str, list[str]] = {
     "T": ["#####", "  #  ", "  #  ", "  #  ",
           "  #  ", "  #  ", "  #  "],
 }
-_ROW_COLORS = [RED, RED, RED, RED, RED, RED, RED]   # danger palette
-_ACCENT = RED
+# 256-color red gradient (bright → deep)
+_R1 = "\033[38;5;196m"
+_R2 = "\033[38;5;160m"
+_R3 = "\033[38;5;124m"
+_DECK_DOWN = [_R1, _R1, _R2, _R2, _R2, _R3, _R3]
+_DECK_UP = list(reversed(_DECK_DOWN))
+
+W = 78                                  # banner design width (fits 80-col TTYs)
 
 
-def _logo_lines(text: str) -> list[str]:
-    """Render text in the pixel font as rows of block glyphs."""
-    rows: list[list[list[str]]] = []
-    for ch in text.upper():
-        if ch not in _PIXEL_FONT:
-            continue
-        rows.append([row.replace("#", "█") for row in _PIXEL_FONT[ch]])
-    out = []
-    for r in range(7):
-        out.append(" ".join(letter[r] for letter in rows))
-    return out
+def _logo_rows(word: str) -> list[str]:
+    """Render a word at ×2 scale: every pixel column becomes two display cols."""
+    letters: list[list[str]] = []
+    for ch in word.upper():
+        if ch in _PIXEL_FONT:
+            letters.append(["".join("██" if c == "#" else "  " for c in row)
+                            for row in _PIXEL_FONT[ch]])
+    return [" ".join(letter[r] for letter in letters) for r in range(7)]
+
+
+def _vlen(s: str) -> int:
+    """Visible length of a possibly-ANSI-colored string."""
+    return len(re.sub(r"\033\[[0-9;]*m", "", s))
 
 
 def _center(text: str, width: int, fill: str = " ") -> str:
-    visible = len(re.sub(r"\033\[[0-9;]*m", "", text))
-    pad = max(0, width - visible)
+    pad = max(0, width - _vlen(text))
     left = pad // 2
-    right = pad - left
-    return fill * left + text + fill * right
+    return fill * left + text + fill * (pad - left)
 
 
-def _panel(lines: list[str], title: str, width: int) -> list[str]:
-    """Draw an arranged ANSI-info panel with an in-border title."""
-    top = f"╔{'═' * (width - 2)}╗"
-    bot = f"╚{'═' * (width - 2)}╝"
-    title_str = f"┤ {title} ├"
-    tvis = len(title_str)
-    mid = (width - 2 - tvis) // 2
-    top = top[:mid] + title_str + top[mid + tvis:]
+def _hexrain(width: int) -> str:
+    """Decorative fake-hash strip — fresh bytes on every launch."""
+    chunks: list[str] = []
+    while True:
+        chunk = os.urandom(4).hex()
+        if chunks and len(" ".join(chunks + [chunk])) > width:
+            break
+        chunks.append(chunk)
+    return " ".join(chunks)
 
-    out = [f"{BOLD}{top}{RESET}"]
-    for line in lines:
-        vis = len(re.sub(r"\033\[[0-9;]*m", "", line))
-        out.append(f"║ {line}{' ' * max(0, width - 3 - vis)}║")
-    out.append(f"{BOLD}{bot}{RESET}")
-    return out
+
+def c_rail(s: str) -> str:
+    """Bright rail color for the info lines."""
+    return s if not _USE_COLOR else f"{BOLD}{_R1}{s}{RESET}"
+
+
+def c_lab(s: str) -> str:
+    """Deep label color for the info lines."""
+    return s if not _USE_COLOR else f"{_R2}{s}{RESET}"
+
+
+def _rail(label: str, value: str) -> str:
+    """One info row with glowing side rails, padded to the design width."""
+    lab = f"{label:<9}"
+    pad = max(0, W - 13 - _vlen(value))
+    return c_rail("▐") + " " + c_lab(lab) + value + " " * pad + c_rail("▐")
 
 
 def _banner() -> str:
-    """Compose the full startup banner honoring the current color mode."""
+    """Compose the v3 DANGER banner honoring the current color mode."""
     c = (lambda s, col: s if not _USE_COLOR else f"{col}{s}{RESET}")
 
-    lines: list[str] = []
-    for row, colr in zip(_logo_lines("HASHCRYPT"), _ROW_COLORS):
-        lines.append(c(("  " + row), colr))
-    lines.append("")
-    lines.append(c(_center("☠  DANGER ZONE  ·  offensive credential ops  ☠", 60, "─"), RED))
-    lines.append("")
+    sid = "0x" + os.urandom(4).hex().upper()
+    nproc = os.cpu_count() or 1
 
-    info = [
-        c(f"  {BOLD}HashCrypt{RESET if _USE_COLOR else ''} v{__version__}", RED)
-        + c("  — multi-hash identification & cracking", DIM),
-        c("  engine   :", DIM) + "  hashlib · threads · processes · abort-safe",
-        c("  wordlists:", DIM) + "  wordlists/ · /usr/share/wordlists/*",
-        c("  commands :", DIM) + "  identify · crack · history · stats · web",
-        c("  palette  :", DIM) + "  ⚠ DANGER — weaponized console build ⚠",
-    ]
-    lines += _panel(info, " danger ", 74)
-    lines.append(c(_center(
-        "☠☠☠  destructive capability — operator assumes full responsibility  ☠☠☠",
-        74, "─"), RED))
+    lines: list[str] = []
+    # hex-rain canopies (fresh bytes every launch)
+    rain = _center("▒▒ " + _hexrain(W - 14) + " ▒▒", W, "·")
+    lines.append(c(rain, _R3))
+    lines.append("")
+    # chunky double-width logotype in two decks (bright → deep gradient)
+    for i, row in enumerate(_logo_rows("HASH")):
+        lines.append(c("  " + row, _DECK_DOWN[i]))
+    for i, row in enumerate(_logo_rows("CRYPT")):
+        lines.append(c("  " + row, _DECK_UP[i]))
+    lines.append("")
+    # glow divider
+    lines.append(c(_center("☠ ─────  D A N G E R   Z O N E  ───── ☠", W, "─"), _R1))
+    lines.append("")
+    # command chips
+    chips = "  ".join(c("[ " + m + " ]", _R2)
+                      for m in ("identify", "crack", "history", "stats", "web"))
+    lines.append(_center(chips, W))
+    lines.append("")
+    # info rails
+    lines.append(_rail("engine", "hashlib · threads · processes · abort-safe"))
+    lines.append(_rail("wordlist", "wordlists/ · /usr/share/wordlists/*"))
+    lines.append(_rail("session", sid + " · pid " + str(os.getpid())
+                       + " · " + str(nproc) + " cores"))
+    lines.append("")
+    # DANGER ribbon + bottom canopy
+    ribbon = "☠ DANGER MODE ACTIVE · v" + __version__ + " · destructive capability ☠"
+    lines.append(c(_center(ribbon, W, "─"), BOLD + _R1))
+    lines.append(c(_center("▒▒ " + _hexrain(W - 14) + " ▒▒", W, "·"), _R3))
     lines.append("")
     return "\n".join(lines)
 

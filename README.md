@@ -16,25 +16,38 @@ web dashboard, and logs every session to a local SQLite audit database.
 audit history with CRACKED/FAILED badges:
 
 ![HashCrypt web dashboard](docs/dashboard.png)
+
+**CLI console** — the DANGER banner printed on every launch (rendered bright
+red in a real terminal):
+
 ```text
-  █   █  ███   ████ █   █  ███  ████  █   █ ████  █████
-  █   █ █   █ █     █   █ █   █ █   █ █   █ █   █   █
-  █   █ █   █ █     █   █ █     █   █  █ █  █   █   █
-  █████ █████  ███  █████ █     ████    █   ████    █
-  █   █ █   █     █ █   █ █     █ █     █   █       █
-  █   █ █   █     █ █   █ █   █ █  █    █   █       █
-  █   █ █   █ ████  █   █  ███  █   █   █   █       █
+·····▒▒ f3859734 927b2270 7660708b 3e3edeff 90f62d1c 9b033f1e b15df634 ▒▒·····
 
-──────☠  DANGER ZONE  ·  offensive credential ops  ☠──────
+  ██      ██   ██████     ████████ ██      ██
+  ██      ██ ██      ██ ██         ██      ██
+  ██      ██ ██      ██ ██         ██      ██
+  ██████████ ██████████   ██████   ██████████
+  ██      ██ ██      ██         ██ ██      ██
+  ██      ██ ██      ██         ██ ██      ██
+  ██      ██ ██      ██ ████████   ██      ██
+    ██████   ████████   ██      ██ ████████   ██████████
+  ██      ██ ██      ██ ██      ██ ██      ██     ██    
+  ██         ██      ██   ██  ██   ██      ██     ██    
+  ██         ████████       ██     ████████       ██    
+  ██         ██  ██         ██     ██             ██    
+  ██      ██ ██    ██       ██     ██             ██    
+    ██████   ██      ██     ██     ██             ██    
 
-╔════════════════════════════┤  danger  ├════════════════════════════════╗
-║   HashCrypt v2.1.0  — multi-hash identification & cracking             ║
-║   engine   :  hashlib · threads · processes · abort-safe               ║
-║   wordlists:  wordlists/ · /usr/share/wordlists/*                      ║
-║   commands :  identify · crack · history · stats · web                 ║
-║   palette  :  ⚠ DANGER — weaponized console build ⚠                    ║
-╚════════════════════════════════════════════════════════════════════════╝
-☠☠☠  destructive capability — operator assumes full responsibility  ☠☠☠
+───────────────────☠ ─────  D A N G E R   Z O N E  ───── ☠────────────────────
+
+           [ identify ]  [ crack ]  [ history ]  [ stats ]  [ web ]           
+
+▐ engine   hashlib · threads · processes · abort-safe                       ▐
+▐ wordlist wordlists/ · /usr/share/wordlists/*                              ▐
+▐ session  0x144924FE · pid 129664 · 2 cores                                ▐
+
+───────────☠ DANGER MODE ACTIVE · v2.1.0 · destructive capability ☠───────────
+·····▒▒ 9f21867c 7ea62e5c ab5586fe 3236caed 49c3d948 c3756593 d45903c5 ▒▒·····
 ```
 
 ---
