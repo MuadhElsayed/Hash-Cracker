@@ -14,7 +14,6 @@ Run `hashcrypt --help` or `hashcrypt crack --help` for full option lists.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import os
 import re
 import sqlite3
@@ -260,11 +259,7 @@ def cmd_gen(args) -> int:
         except ValueError as e:
             print(f"{RED}{e}{RESET}")
             return 2
-        if algo_n == "ntlm":
-            digest = cracker._md4(args.word.encode("utf-16-le")).hex()
-        else:
-            digest = hashlib.new(cracker.HASHLIB_ALGOS[algo_n],
-                                 args.word.encode()).hexdigest()
+        digest = cracker.compute_digest(args.word, algo_n)
         print(f"{cracker.FRIENDLY_NAMES[algo_n]:<14} {digest}   (plaintext: {args.word!r})")
     return 0
 

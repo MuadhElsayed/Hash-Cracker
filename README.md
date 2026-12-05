@@ -52,6 +52,18 @@ red in a real terminal):
 
 ---
 
+## Documentation
+
+| Document | Description |
+|---|---|
+| [Project Documentation & Discussion Guide](docs/PROJECT_DOCUMENTATION.md) | Complete report: theory, requirements, design, implementation by phase, testing, benchmarks, user guide, security, viva preparation and appendices |
+| [Printable PDF](docs/HashCrypt_Project_Documentation.pdf) | 62-page A4 edition with cover, table of contents, running headers and page numbers |
+
+Rebuild the PDF after editing the Markdown with `python3 docs/build_pdf.py`
+(requires `markdown` and `weasyprint`).
+
+---
+
 ## Features
 
 | Phase | Module | What it does |
@@ -133,7 +145,7 @@ slices, no duplicated work, no RAM blow-up on huge keyspaces.
 ### 5. Multiprocessing engine
 
 ```bash
-hashcrypt crack <md5> -b "abcdefgh" -l 6 6 -p -t 4       # ~44k h/s in pure Python
+hashcrypt crack <md5> -b "abcdefgh" -l 6 6 -p -t 4       # ~150k+ h/s on the 2-vCPU reference machine
 ```
 
 ### 6. Salted candidates
@@ -218,8 +230,9 @@ the same suite on Python 3.9 → 3.13 (`.github/workflows/ci.yml`).
   multiprocessing workers share it through an `mp.Event` initializer.
 - **MD4 availability** — OpenSSL 3 ships without MD4; a validated in-tree
   pure-python MD4 (RFC 1320) keeps NTLM cracking dependable.
-- **Why only ~10–50k h/s?** This is a teaching methodology tool in pure Python.
-  For production-grade audits use the same report format against `hashcat` / `john`.
+- **Why only ~150–200k h/s?** This is a transparent reference implementation in
+  pure Python, measured on a two-vCPU machine. For production-grade audits use the
+  same report format against `hashcat` / `john`.
 
 ---
 
@@ -235,6 +248,7 @@ hashcrypt/
 └── templates/index.html        dashboard UI (no CDN, works offline)
 tests/run_tests.py    32 self-tests, all phases
 wordlists/            bundled demo wordlist
+docs/                 full documentation, PDF builder, dashboard screenshot
 data/audit_log.db     created at first run (gitignored)
 pyproject.toml        pip-installable, `hashcrypt` console command
 ```

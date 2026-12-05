@@ -1,0 +1,388 @@
+#!/usr/bin/env python3
+"""
+Build the HashCrypt project documentation PDF from Markdown.
+
+Usage:
+    python3 docs/build_pdf.py
+
+Requirements:
+    pip install markdown weasyprint
+
+The script is intentionally self-contained. It renders a cover page, builds a
+two-level table of contents with page numbers, applies print typography, and
+writes docs/HashCrypt_Project_Documentation.pdf.
+"""
+
+from __future__ import annotations
+
+import html as html_lib
+import re
+from pathlib import Path
+
+import markdown
+from weasyprint import HTML
+
+BASE = Path(__file__).resolve().parent
+SOURCE = BASE / "PROJECT_DOCUMENTATION.md"
+OUTPUT = BASE / "HashCrypt_Project_Documentation.pdf"
+
+COVER_MARKER = "<!-- /cover -->"
+HEX_STRIP = ("·····▒▒ 8748a4cc a4669712 7220c1f1 329fa639 "
+             "232c9a7a e8e0e3e7 8d9ec330 ▒▒·····")
+
+COVER_HTML = f"""
+<section class="cover">
+  <div class="cover-rain">{HEX_STRIP}</div>
+  <div class="cover-tag">PROJECT DISCUSSION DOCUMENT</div>
+  <div class="cover-title">HASH<span>CRYPT</span></div>
+  <div class="cover-rule"></div>
+  <div class="cover-subtitle">
+    Hash identification and credential-recovery toolkit
+  </div>
+  <div class="cover-doc">Project Documentation &amp; Discussion Guide</div>
+  <table class="cover-meta">
+    <tr><td>SOFTWARE</td><td>v2.1.0</td></tr>
+    <tr><td>DOCUMENT</td><td>1.0 (final)</td></tr>
+    <tr><td>DATE</td><td>5 December 2026</td></tr>
+    <tr><td>ENVIRONMENT</td><td>Kali GNU/Linux · Python 3.13</td></tr>
+  </table>
+  <div class="cover-foot">HashCrypt Project Team · MIT Licence</div>
+</section>
+"""
+
+CSS = """
+@page {
+  size: A4;
+  margin: 21mm 18mm 19mm 18mm;
+  @top-left {
+    content: "HashCrypt — Project Documentation";
+    font-size: 7.4pt; color: #9a7b7b; font-family: "DejaVu Sans", sans-serif;
+  }
+  @top-right {
+    content: string(chapter);
+    font-size: 7.4pt; color: #9a7b7b; font-family: "DejaVu Sans", sans-serif;
+  }
+  @bottom-left {
+    content: "Software v2.1.0 · Document 1.0";
+    font-size: 7.4pt; color: #9a7b7b; font-family: "DejaVu Sans", sans-serif;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-size: 7.4pt; color: #9a7b7b; font-family: "DejaVu Sans", sans-serif;
+  }
+}
+
+@page:first {
+  margin: 0;
+  background: #0f0708;
+  @top-left { content: none; }
+  @top-right { content: none; }
+  @bottom-left { content: none; }
+  @bottom-right { content: none; }
+}
+
+html { font-size: 9.9pt; }
+
+body {
+  font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+  font-size: 9.9pt;
+  line-height: 1.55;
+  color: #1f2937;
+  margin: 0;
+}
+
+/* ------------------------------------------------------------------ cover */
+.cover {
+  height: 297mm;
+  padding: 34mm 24mm 22mm 24mm;
+  box-sizing: border-box;
+  color: #f5e9e6;
+  page-break-after: always;
+  background:
+    radial-gradient(120mm 70mm at 88% 4%, rgba(255,77,77,.25), transparent),
+    radial-gradient(90mm 60mm at -8% 100%, rgba(255,122,69,.16), transparent),
+    #0f0708;
+}
+.cover-rain {
+  font-family: "DejaVu Sans Mono", monospace;
+  font-size: 7.4pt;
+  color: #7f1d1d;
+  letter-spacing: .3pt;
+  margin-bottom: 26mm;
+}
+.cover-tag {
+  font-size: 8.6pt;
+  letter-spacing: 3.2pt;
+  color: #ff4d4d;
+  font-weight: 700;
+  margin-bottom: 6mm;
+}
+.cover-title {
+  font-size: 51pt;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: 1.2pt;
+  color: #ffffff;
+  margin-bottom: 7mm;
+}
+.cover-title span { color: #ff4d4d; }
+.cover-rule {
+  width: 46mm;
+  height: 3pt;
+  background: linear-gradient(90deg, #b91c1c, #ff4d4d 60%, #ff7a45);
+  margin-bottom: 8mm;
+}
+.cover-subtitle {
+  font-size: 15.5pt;
+  line-height: 1.4;
+  color: #f3d9d4;
+  margin-bottom: 3mm;
+}
+.cover-doc {
+  font-size: 10.4pt;
+  color: #c9a8a2;
+  margin-bottom: 20mm;
+}
+.cover-meta {
+  border-collapse: collapse;
+  width: 112mm;
+  margin-bottom: 6mm;
+}
+.cover-meta td,
+.cover-meta tr:nth-child(even) td {
+  padding: 2.2mm 0;
+  border-bottom: .4pt solid #3b1d20;
+  font-size: 9pt;
+  color: #f0ddd8;
+  background: transparent;
+}
+.cover-meta td:first-child {
+  width: 34mm;
+  color: #b98a84;
+  font-size: 7.4pt;
+  letter-spacing: 1.4pt;
+  font-weight: 700;
+}
+.cover-foot {
+  position: absolute;
+  bottom: 22mm;
+  font-size: 8pt;
+  color: #8f6b66;
+}
+
+/* ------------------------------------------------------------- typography */
+h1, h2, h3, h4 {
+  font-family: "DejaVu Sans", "Liberation Sans", sans-serif;
+  color: #7f1d1d;
+  page-break-after: avoid;
+}
+h1 {
+  font-size: 20pt;
+  line-height: 1.15;
+  margin: 0 0 12pt 0;
+  padding-bottom: 5pt;
+  border-bottom: 1.6pt solid #b91c1c;
+  page-break-before: always;
+  string-set: chapter content();
+}
+h1 + p { margin-top: 6pt; }
+h2 {
+  font-size: 13.2pt;
+  line-height: 1.25;
+  margin: 16pt 0 6pt 0;
+  color: #7f1d1d;
+}
+h3 {
+  font-size: 10.8pt;
+  margin: 12pt 0 4pt 0;
+  color: #991b1b;
+}
+h4 {
+  font-size: 9.9pt;
+  margin: 10pt 0 3pt 0;
+  color: #374151;
+}
+p {
+  margin: 0 0 6.5pt 0;
+  text-align: justify;
+  hyphens: auto;
+  orphans: 2;
+  widows: 2;
+}
+strong { color: #111827; }
+a { color: #991b1b; text-decoration: none; }
+ul, ol { margin: 0 0 7pt 0; padding-left: 16pt; }
+li { margin-bottom: 2.4pt; }
+li > p { margin-bottom: 2pt; }
+
+/* ---------------------------------------------------------------- toc */
+#table-of-contents {
+  page-break-before: always;
+  margin-top: 0;
+}
+#toc { margin-top: 4pt; }
+#toc ul { list-style: none; margin: 0; padding: 0; }
+#toc li { margin: 0; padding: 0; line-height: 1.5; }
+#toc li.toc1 {
+  font-weight: 700;
+  font-size: 9.6pt;
+  margin-top: 6.5pt;
+}
+#toc li.toc1 > a { color: #7f1d1d; }
+#toc li.toc2 {
+  font-size: 8.8pt;
+  margin-left: 13pt;
+}
+#toc li.toc2 > a { color: #374151; }
+#toc a::after {
+  content: leader('.') target-counter(attr(href), page);
+  color: #9a7b7b;
+  font-weight: 400;
+}
+
+/* ---------------------------------------------------------------- tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 5pt 0 10pt 0;
+  font-size: 8.25pt;
+  line-height: 1.35;
+}
+thead { display: table-header-group; }
+th {
+  background: #7f1d1d;
+  color: #ffffff;
+  text-align: left;
+  font-weight: 700;
+  padding: 3.6pt 5pt;
+  border: .5pt solid #7f1d1d;
+}
+td {
+  padding: 3.1pt 5pt;
+  border: .5pt solid #e5cfcf;
+  vertical-align: top;
+}
+tbody tr:nth-child(even) td { background: #fbf4f4; }
+tbody tr:hover td { background: #f7e8e8; }
+tr { page-break-inside: avoid; }
+
+/* ----------------------------------------------------------------- code */
+code {
+  font-family: "DejaVu Sans Mono", monospace;
+  font-size: 7.9pt;
+  background: #f6eded;
+  color: #7f1d1d;
+  padding: .4pt 2pt;
+  border-radius: 1.5pt;
+}
+pre {
+  background: #fcf7f7;
+  border: .5pt solid #ecdada;
+  border-left: 3pt solid #b91c1c;
+  border-radius: 2pt;
+  padding: 6.5pt 8pt;
+  margin: 5pt 0 9pt 0;
+  page-break-inside: avoid;
+}
+pre code {
+  background: transparent;
+  color: #1f2937;
+  padding: 0;
+  font-size: 7.35pt;
+  line-height: 1.34;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+/* --------------------------------------------------------------- misc */
+blockquote {
+  margin: 7pt 0;
+  padding: 5pt 10pt;
+  background: #fdf3f3;
+  border-left: 3pt solid #dc2626;
+  color: #4b2a2a;
+}
+blockquote p { margin: 0 0 3pt 0; }
+hr {
+  border: none;
+  border-top: .5pt solid #e5cfcf;
+  margin: 12pt 0;
+}
+img {
+  max-width: 100%;
+  max-height: 186mm;
+  width: auto;
+  display: block;
+  margin: 8pt auto 4pt auto;
+  border: .6pt solid #e5cfcf;
+  border-radius: 3pt;
+  page-break-inside: avoid;
+}
+"""
+
+
+def build_toc(body_html: str) -> str:
+    """Create a two-level TOC (h1 + h2) with dotted leaders and page numbers."""
+    pattern = re.compile(r'<h([12]) id="([^"]+)"[^>]*>(.*?)</h\1>', re.S)
+    skip = {"Document Control", "Abstract", "Table of Contents"}
+    items: list[str] = []
+    for match in pattern.finditer(body_html):
+        level = int(match.group(1))
+        anchor = match.group(2)
+        label = html_lib.unescape(re.sub(r"<[^>]+>", "", match.group(3))).strip()
+        if label in skip:
+            continue
+        css = "toc1" if level == 1 else "toc2"
+        items.append(f'<li class="{css}"><a href="#{anchor}">{label}</a></li>')
+    return '<nav id="toc"><ul>' + "".join(items) + "</ul></nav>"
+
+
+def main() -> None:
+    source_text = SOURCE.read_text(encoding="utf-8")
+    if COVER_MARKER not in source_text:
+        raise SystemExit(f"cover marker not found in {SOURCE}")
+    body_md = source_text.split(COVER_MARKER, 1)[1].strip()
+
+    body_html = markdown.markdown(
+        body_md,
+        extensions=["tables", "fenced_code", "toc", "sane_lists", "attr_list"],
+        extension_configs={"toc": {"permalink": False}},
+    )
+
+    toc_html = build_toc(body_html)
+    body_html, count = re.subn(
+        r'(<h2 id="table-of-contents"[^>]*>.*?</h2>)',
+        lambda m: m.group(1) + toc_html,
+        body_html,
+        count=1,
+        flags=re.S,
+    )
+    if not count:
+        body_html = toc_html + body_html
+
+    document = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HashCrypt — Project Documentation &amp; Discussion Guide</title>
+<meta name="author" content="HashCrypt Project Team">
+<meta name="description" content="Project documentation for HashCrypt 2.1.0: identification, cracking engines, interfaces, audit storage, verification and discussion guide.">
+<meta name="keywords" content="hash identification, password recovery, Python, SQLite, Flask, concurrency">
+<style>{CSS}</style>
+</head>
+<body>
+{COVER_HTML}
+{body_html}
+</body>
+</html>
+"""
+
+    renderer = HTML(string=document, base_url=str(BASE))
+    pdf = renderer.render()
+    pdf.write_pdf(str(OUTPUT))
+    print(f"wrote {OUTPUT} ({len(pdf.pages)} pages, "
+          f"{OUTPUT.stat().st_size / 1024:.0f} KiB)")
+
+
+if __name__ == "__main__":
+    main()

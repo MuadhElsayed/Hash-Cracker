@@ -40,7 +40,8 @@ class SearchAborted(Exception):
 # Cooperative-stop plumbing. `_STOP_HIT` is swapped for a real checker by the
 # engine (thread mode checks the caller's event; process mode checks an
 # mp.Event shared through the worker initializer).
-_STOP_HIT = lambda: False          # noqa: E731
+_NO_STOP = lambda: False           # noqa: E731
+_STOP_HIT = _NO_STOP
 
 # ---------------------------------------------------------------------------
 # Algorithm registry
@@ -203,7 +204,9 @@ def compute_digest(word: str, algorithm: str) -> str:
     """Hash one plaintext candidate with the requested algorithm -> hex digest."""
     data = word.encode("utf-8", "surrogatepass")
     if algorithm == "ntlm":
-        return _md4(data.decode("utf-8", "replace").encode("utf-16-le")).hex()
+        return _md4(word.encode("utf-16-le", "replace")).hex()
+    if algorithm == "md4":
+        return _md4(data).hex()
     return hashlib.new(HASHLIB_ALGOS[algorithm], data).hexdigest()
 
 
@@ -281,7 +284,6 @@ def _salted(word: str, salt: str, position: str) -> str:
 def _probe_block(words, target_hash: str, algorithm: str,
                  salt: str, position: str, progress) -> str | None:
     """Hash a block of candidates; return the plaintext on first match."""
-    digest = compute_digest     # local binding for speed
     new_hash = hashlib.new
     bump_every = 4096
     since = 0
@@ -290,6 +292,8 @@ def _probe_block(words, target_hash: str, algorithm: str,
         candidate = _salted(word, salt, position)
         if algorithm == "ntlm":
             computed = _md4(candidate.encode("utf-16-le", "replace")).hex()
+        elif algorithm == "md4":
+            computed = _md4(candidate.encode("utf-8", "surrogatepass")).hex()
         else:
             computed = new_hash(HASHLIB_ALGOS[algorithm],
                                 candidate.encode("utf-8", "surrogatepass")).hexdigest()
@@ -366,22 +370,7 @@ def crack_dictionary(target_hash: str, algorithm: str, words: list[str],
     total = len(words)
     aborted = False
 
-    if workers <= 1 or total <= 1 or (not use_processes):
-        globals()["_STOP_HIT"] = (stop.is_set if stop is not None else _STOP_HIT)
-        progress = _ThreadProgress(total, progress_callback)
-        found = None
-        try:
-            for block in _chunkify(words, workers * 4):
-                found = _probe_block(block, target_hash, algorithm, salt, position, progress)
-                if found:
-                    break
-        except SearchAborted:
-            aborted = True
-        globals()["_STOP_HIT"] = _STOP_HIT  # restore
-        attempts = progress.count
-        engine = "threading"
-        worker_count = max(1, workers)
-    elif use_processes:
+    if use_processes and workers > 1 and total > 1:
         if not _MP_AVAILABLE:
             raise RuntimeError("multiprocessing unavailable on this platform")
         counter = _mp.Value("L", 0)
@@ -408,9 +397,15 @@ def crack_dictionary(target_hash: str, algorithm: str, words: list[str],
                         return_when=concurrent.futures.FIRST_COMPLETED)
                     progress.sample()           # live progress from shared Value
                     for fut in done:
-                        hit = fut.result()
+                        try:
+                            hit = fut.result()
+                        except SearchAborted:
+                            if found:           # collateral stop after a hit
+                                continue
+                            raise
                         if hit and not found:
                             found = hit[1]
+                            mp_stop.set()       # release the remaining workers
             except SearchAborted:
                 aborted = True
                 for f in futures:
@@ -419,7 +414,37 @@ def crack_dictionary(target_hash: str, algorithm: str, words: list[str],
         engine = "multiprocessing"
         worker_count = workers
     else:
-        return {}
+        local_stop = threading.Event()
+
+        def _should_stop() -> bool:
+            return local_stop.is_set() or (stop is not None and stop.is_set())
+
+        globals()["_STOP_HIT"] = _should_stop
+        progress = _ThreadProgress(total, progress_callback)
+        found = None
+        tasks = _chunkify(words, max(1, workers))
+        try:
+            with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+                futures = [pool.submit(_probe_block, block, target_hash, algorithm,
+                                       salt, position, progress)
+                           for block in tasks]
+                for fut in concurrent.futures.as_completed(futures):
+                    try:
+                        hit = fut.result()
+                    except SearchAborted:
+                        if found:               # collateral stop after a hit
+                            continue
+                        raise
+                    if hit and not found:
+                        found = hit
+                        local_stop.set()        # release the remaining workers
+        except SearchAborted:
+            aborted = True
+        finally:
+            globals()["_STOP_HIT"] = _NO_STOP
+        attempts = progress.count
+        engine = "threading"
+        worker_count = max(1, workers)
 
     elapsed = max(time.perf_counter() - started, 1e-9)
     return {
@@ -557,7 +582,7 @@ def crack_bruteforce(target_hash: str, algorithm: str, charset: str,
         attempts = counter.value
         engine = "multiprocessing"
     else:
-        globals()["_STOP_HIT"] = (stop.is_set if stop is not None else _STOP_HIT)
+        globals()["_STOP_HIT"] = (stop.is_set if stop is not None else _NO_STOP)
         progress = _ThreadProgress(total, progress_callback)
         with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
             futures = [
@@ -574,7 +599,7 @@ def crack_bruteforce(target_hash: str, algorithm: str, charset: str,
                 aborted = True
                 for f in futures:
                     f.cancel()
-        globals()["_STOP_HIT"] = _STOP_HIT
+        globals()["_STOP_HIT"] = _NO_STOP
         attempts = progress.count
         engine = "threading"
 
@@ -605,6 +630,8 @@ def _probe_brute_slice(n, start, end, charset, target_hash, algorithm,
         candidate = salted(word, salt, position)
         if algorithm == "ntlm":
             computed = _md4(candidate.encode("utf-16-le", "replace")).hex()
+        elif algorithm == "md4":
+            computed = _md4(candidate.encode("utf-8", "surrogatepass")).hex()
         else:
             computed = new_hash(HASHLIB_ALGOS[algorithm],
                                 candidate.encode("utf-8", "surrogatepass")).hexdigest()
