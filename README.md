@@ -57,7 +57,7 @@ red in a real terminal):
 | Document | Description |
 |---|---|
 | [Project Documentation & Discussion Guide](docs/PROJECT_DOCUMENTATION.md) | Complete report: theory, requirements, design, implementation by phase, testing, benchmarks, user guide, security, viva preparation and appendices |
-| [Printable PDF](docs/HashCrypt_Project_Documentation.pdf) | 62-page A4 edition with cover, table of contents, running headers and page numbers |
+| [Printable PDF](docs/HashCrypt_Project_Documentation.pdf) | 33-page A4 concise edition with cover, table of contents, running headers and page numbers |
 
 Rebuild the PDF after editing the Markdown with `python3 docs/build_pdf.py`
 (requires `markdown` and `weasyprint`).
