@@ -60,6 +60,9 @@ red in a real terminal):
 | [Printable PDF](docs/HashCrypt_Project_Documentation.pdf) | 18-page A4 technical report with cover, table of contents, running headers and page numbers |
 | [Presentation](docs/HashCrypt_Project_Presentation.pptx) | 16:9 editable deck with native diagrams, speaker notes and dashboard screenshots |
 
+Prepared by **Team E DEPI** — Track: Vulnerability Analyst and Penetration Testing ·
+Supervisor: Mostafa Abdel Moneim Ali Shokran.
+
 Rebuild the PDF after editing the Markdown with `python3 docs/build_pdf.py`
 (requires `markdown` and `weasyprint`). Rebuild the deck with
 `python3 docs/build_pptx.py` (requires `python-pptx` and `qrcode[pil]`).

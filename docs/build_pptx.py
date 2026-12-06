@@ -301,6 +301,18 @@ def slide_cover(prs):
         add_chip(slide, chip, cursor, 4.75, w=width, h=0.3,
                  fill=CARD, line=LINE, color=TEXT, size=8.5)
         cursor += width + 0.12
+    add_text(slide, "PREPARED BY", 0.8, 5.2, 1.3, 0.2,
+             size=7.5, color=RED, bold=True)
+    add_text(slide, "Team E DEPI", 2.1, 5.16, 5.0, 0.28,
+             size=11.5, color=TEXT, bold=True)
+    add_text(slide, "TRACK", 0.8, 5.53, 1.3, 0.2,
+             size=7.5, color=RED, bold=True)
+    add_text(slide, "Vulnerability Analyst and Penetration Testing",
+             2.1, 5.49, 8.0, 0.25, size=9.8, color=MUTED)
+    add_text(slide, "SUPERVISOR", 0.8, 5.86, 1.3, 0.2,
+             size=7.5, color=RED, bold=True)
+    add_text(slide, "Mostafa Abdel Moneim Ali Shokran",
+             2.1, 5.82, 8.0, 0.25, size=9.8, color=MUTED)
     add_line(slide, 0.8, 6.55, 12.5, 6.55, LINE, 0.75)
     add_text(slide, "github.com/MuadhElsayed/Hash-Cracker", 0.8, 6.7,
              7.0, 0.25, size=9, color=MUTED, font=MONO)
@@ -314,7 +326,9 @@ def slide_cover(prs):
         "overview, the identification and cracking engines, audit logging and "
         "interfaces, installation, hands-on evaluation, the dashboard defect, "
         "performance, security and limitations. The report is aligned to commit "
-        "225925d and to the published 32-test repository."
+        "225925d and to the published 32-test repository. It was prepared by "
+        "Team E DEPI on the Vulnerability Analyst and Penetration Testing track, "
+        "under the supervision of Mostafa Abdel Moneim Ali Shokran."
     )
     return slide
 
@@ -360,17 +374,19 @@ def slide_document_info(prs):
     rows = [
         ["Field", "Value"],
         ["Title", "HashCrypt — Technical Report"],
-        ["Prepared by", "HashCrypt Project Team"],
-        ["Organization", "Software Engineering & Security Review"],
+        ["Prepared by", "Team E DEPI"],
+        ["Track", "Vulnerability Analyst and Penetration Testing"],
+        ["Supervisor", "Mostafa Abdel Moneim Ali Shokran"],
+        ["Organization", "Digital Egypt Pioneers Initiative (DEPI)"],
         ["Subject project", "HashCrypt v2.1.0, MIT License"],
         ["Audience", "Engineering reviewers, hiring panels and instructors"],
         ["Method", "Static source review plus hands-on CLI and dashboard evaluation"],
     ]
     add_table(slide, rows, 0.65, 1.65, [2.3, 9.7],
-              row_h=0.56, header_h=0.4, size=9.2, header_size=8.5)
-    add_rect(slide, 0.65, 5.72, 12.0, 1.05, CARD, LINE, radius=0.04)
-    add_rect(slide, 0.65, 5.72, 0.08, 1.05, RED)
-    add_text(slide, "SCOPE AND USE NOTICE", 0.95, 5.84, 4.0, 0.22,
+              row_h=0.40, header_h=0.36, size=8.8, header_size=8.2)
+    add_rect(slide, 0.65, 5.42, 12.0, 1.2, CARD, LINE, radius=0.04)
+    add_rect(slide, 0.65, 5.42, 0.08, 1.2, RED)
+    add_text(slide, "SCOPE AND USE NOTICE", 0.95, 5.54, 4.0, 0.22,
              size=8.2, color=RED, bold=True)
     add_text(
         slide,
@@ -378,12 +394,14 @@ def slide_document_info(prs):
         "assessments the operator owns or has written approval to perform. Every hash "
         "cracked in the report was generated for demonstration; no third-party account, "
         "system or data was accessed.",
-        0.95, 6.08, 11.4, 0.6, size=8.8, color=MUTED, spacing=1.05,
+        0.95, 5.78, 11.4, 0.7, size=8.8, color=MUTED, spacing=1.05,
     )
     add_footer(slide, 3)
     add_note(
         slide,
-        "This page fixes the document's scope. The subject is HashCrypt 2.1.0 at "
+        "This page fixes the document's scope. The report was prepared by Team E "
+        "DEPI on the Vulnerability Analyst and Penetration Testing track, supervised "
+        "by Mostafa Abdel Moneim Ali Shokran. The subject is HashCrypt 2.1.0 at "
         "commit 225925d under the MIT licence. The method is a static review of the "
         "full source tree plus hands-on execution of the CLI and the local dashboard "
         "in an isolated environment. The use notice is deliberately explicit: the "
@@ -1434,7 +1452,7 @@ def main() -> None:
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
     prs.core_properties.title = "HashCrypt — Technical Report"
-    prs.core_properties.author = "HashCrypt Project Team"
+    prs.core_properties.author = "Team E DEPI"
     prs.core_properties.subject = (
         "Hash identification and password-auditing toolkit: design, implementation, "
         "evaluation and security posture"

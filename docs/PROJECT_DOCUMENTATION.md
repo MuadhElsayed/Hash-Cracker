@@ -4,6 +4,8 @@
 
 Software version 2.1.0 · Repository commit `225925d` · Python 3.9–3.13
 
+Team E DEPI · Track: Vulnerability Analyst and Penetration Testing · Supervisor: Mostafa Abdel Moneim Ali Shokran
+
 <!-- /cover -->
 
 ## Document Information
@@ -11,8 +13,10 @@ Software version 2.1.0 · Repository commit `225925d` · Python 3.9–3.13
 | Field | Value |
 |---|---|
 | Title | HashCrypt — Hash Identification and Password-Auditing Toolkit: Technical Report |
-| Prepared by | HashCrypt Project Team |
-| Organization / course | Software Engineering & Security Review |
+| Prepared by | Team E DEPI |
+| Track | Vulnerability Analyst and Penetration Testing |
+| Supervisor | Mostafa Abdel Moneim Ali Shokran |
+| Organization | Digital Egypt Pioneers Initiative (DEPI) |
 | Subject project | HashCrypt v2.1.0, MIT License — `github.com/MuadhElsayed/Hash-Cracker` |
 | Audience | Engineering reviewers, hiring panels and instructors assessing applied security and software-engineering work |
 | Method | Static review of the full source tree, plus hands-on execution of the CLI and the local web dashboard in an isolated environment |

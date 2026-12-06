@@ -44,8 +44,11 @@ COVER_HTML = f"""
     <div class="cover-row"><span>REPOSITORY</span><span>MuadhElsayed/Hash-Cracker</span></div>
     <div class="cover-row"><span>COMMIT</span><span>225925d · 12 November 2026</span></div>
     <div class="cover-row"><span>DATE</span><span>5 December 2026</span></div>
+    <div class="cover-row"><span>PREPARED BY</span><span>Team E DEPI</span></div>
+    <div class="cover-row"><span>TRACK</span><span>Vulnerability Analyst and Penetration Testing</span></div>
+    <div class="cover-row"><span>SUPERVISOR</span><span>Mostafa Abdel Moneim Ali Shokran</span></div>
   </div>
-  <div class="cover-foot">HashCrypt Project Team · MIT Licence</div>
+  <div class="cover-foot">Team E DEPI · MIT Licence</div>
 </section>
 """
 
@@ -59,7 +62,7 @@ CSS = """
     letter-spacing: .8pt;
   }
   @top-right {
-    content: "Software Engineering & Security Review";
+    content: "DEPI · Vulnerability Analyst and Penetration Testing";
     font-size: 7pt; color: #9a7b7b; font-family: "DejaVu Sans", sans-serif;
   }
   @bottom-left {
@@ -389,7 +392,7 @@ def main() -> None:
 <head>
 <meta charset="utf-8">
 <title>HashCrypt — Technical Report</title>
-<meta name="author" content="HashCrypt Project Team">
+<meta name="author" content="Team E DEPI">
 <meta name="description" content="Technical report for HashCrypt 2.1.0: identification, cracking engine, audit logging, interfaces, installation, hands-on evaluation, performance and security posture.">
 <meta name="keywords" content="hash identification, password recovery, Python, SQLite, Flask, concurrency">
 <style>{CSS}</style>
