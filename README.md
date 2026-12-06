@@ -56,11 +56,13 @@ red in a real terminal):
 
 | Document | Description |
 |---|---|
-| [Project Documentation & Discussion Guide](docs/PROJECT_DOCUMENTATION.md) | Complete report: theory, requirements, design, implementation by phase, testing, benchmarks, user guide, security, viva preparation and appendices |
-| [Printable PDF](docs/HashCrypt_Project_Documentation.pdf) | 33-page A4 concise edition with cover, table of contents, running headers and page numbers |
+| [Technical Report](docs/PROJECT_DOCUMENTATION.md) | Design, implementation and security posture of HashCrypt 2.1.0: architecture, identification, cracking engine, audit logging, interfaces, installation, hands-on evaluation, performance and references |
+| [Printable PDF](docs/HashCrypt_Project_Documentation.pdf) | 18-page A4 technical report with cover, table of contents, running headers and page numbers |
+| [Presentation](docs/HashCrypt_Project_Presentation.pptx) | 16:9 editable deck with native diagrams, speaker notes and dashboard screenshots |
 
 Rebuild the PDF after editing the Markdown with `python3 docs/build_pdf.py`
-(requires `markdown` and `weasyprint`).
+(requires `markdown` and `weasyprint`). Rebuild the deck with
+`python3 docs/build_pptx.py` (requires `python-pptx` and `qrcode[pil]`).
 
 ---
 
@@ -248,7 +250,7 @@ hashcrypt/
 └── templates/index.html        dashboard UI (no CDN, works offline)
 tests/run_tests.py    32 self-tests, all phases
 wordlists/            bundled demo wordlist
-docs/                 full documentation, PDF builder, dashboard screenshot
+docs/                 technical report, PDF and deck builders, figures
 data/audit_log.db     created at first run (gitignored)
 pyproject.toml        pip-installable, `hashcrypt` console command
 ```
