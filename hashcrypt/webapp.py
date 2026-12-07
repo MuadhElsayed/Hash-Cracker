@@ -33,12 +33,20 @@ else:
     _job: dict[str, Any] = {"state": "idle"}
 
     def _resolve_wordlist(path: str | None) -> str | None:
-        """Fall back to the bundled demo wordlist when none is supplied."""
-        if path and os.path.isfile(path):
-            return path
+        """Return a valid path; use the bundled demo list only when none is given."""
+        if path:
+            return path if os.path.isfile(path) else None
         bundled = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                "wordlists", "common_passwords.txt")
         return bundled if os.path.isfile(bundled) else None
+
+
+    @app.after_request
+    def _no_cache_api(response):
+        """Keep live status and history out of the browser cache."""
+        if request.path in ("/status", "/history"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
 
 
     @app.route("/")
@@ -48,7 +56,8 @@ else:
 
     @app.route("/identify", methods=["POST"])
     def identify():
-        h = (request.form.get("hash") or (request.json or {}).get("hash", "")).strip()
+        payload = request.get_json(silent=True) or {}
+        h = (request.form.get("hash") or payload.get("hash") or "").strip()
         if not h:
             return jsonify(error="no hash supplied"), 400
         analysis = identifier.analyze_hash(h)
@@ -60,12 +69,23 @@ else:
 
     @app.route("/crack", methods=["POST"])
     def crack():
-        h = (request.form.get("hash") or "").strip().lower()
+        payload = request.get_json(silent=True) or {}
+        h = (request.form.get("hash") or payload.get("hash") or "").strip().lower()
         if not h:
             return jsonify(error="no hash supplied"), 400
-        threads = min(max(int(request.form.get("threads", 4) or 4), 1), 64)
+        try:
+            threads = min(max(int(request.form.get("threads", 4) or 4), 1), 64)
+        except (TypeError, ValueError):
+            return jsonify(error="threads must be an integer"), 400
         algo_input = (request.form.get("algo") or "").strip() or None
+        if algo_input:
+            try:
+                algo_input = cracker.resolve_algorithm(algo_input)
+            except ValueError as exc:
+                return jsonify(error=str(exc)), 400
         wordlist_in = (request.form.get("wordlist") or "").strip()
+        if wordlist_in and not os.path.isfile(wordlist_in):
+            return jsonify(error=f"wordlist not found: {wordlist_in}"), 404
         charset_in = (request.form.get("charset") or "").strip()
         try:
             min_len = max(1, min(12, int(request.form.get("minlen", 1) or 1)))
@@ -82,7 +102,7 @@ else:
                 "algorithm": algo_input or "auto",
                 "progress": 0, "total": 0, "percent": 0.0, "rate": 0.0,
                 "started_at": time.time(), "threads": threads,
-                "wordlist": _resolve_wordlist(wordlist_in),
+                "wordlist": _resolve_wordlist(wordlist_in or None),
                 "charset": charset_in, "minlen": min_len, "maxlen": max_len,
                 "found": False, "plaintext": None, "attempts": 0,
                 "elapsed": 0.0, "method": None, "engine": None,
@@ -217,18 +237,16 @@ else:
         with _job_lock:
             snap = {k: v for k, v in _job.items()
                     if k not in ("stop_event", "wordlist")}
-        state = snap.get("state")
-        total = snap.get("total") or 0
-        if state in ("running", "starting", "stopping") and total:
-            with _job_lock:
-                pct = min(_job["progress"] / total * 100, 100.0)
-        elif state == "done":
-            pct = 100.0
-        elif state == "aborted" and total:
-            with _job_lock:
-                pct = min(_job["progress"] / total * 100, 100.0)
-        else:
-            pct = 0.0
+            state = snap.get("state")
+            total = snap.get("total") or 0
+            if state in ("running", "starting", "stopping") and total:
+                pct = min(snap.get("progress", 0) / total * 100, 100.0)
+            elif state == "done":
+                pct = 100.0
+            elif state == "aborted" and total:
+                pct = min(snap.get("progress", 0) / total * 100, 100.0)
+            else:
+                pct = 0.0
         snap["percent"] = round(pct, 1)
         return jsonify(snap)
 

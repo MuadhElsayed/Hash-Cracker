@@ -56,12 +56,17 @@ red in a real terminal):
 
 | Document | Description |
 |---|---|
-| [Technical Report](docs/PROJECT_DOCUMENTATION.md) | Design, implementation and security posture of HashCrypt 2.1.0: architecture, identification, cracking engine, audit logging, interfaces, installation, hands-on evaluation, performance and references |
+| [Technical Report](docs/PROJECT_DOCUMENTATION.md) | Design, implementation and security posture of HashCrypt 2.1.0: architecture, identification, cracking engine, audit logging, interfaces, installation, hands-on evaluation (including the dashboard finding and fix), performance and references |
 | [Printable PDF](docs/HashCrypt_Project_Documentation.pdf) | 18-page A4 technical report with cover, table of contents, running headers and page numbers |
 | [Presentation](docs/HashCrypt_Project_Presentation.pptx) | 16:9 editable deck with native diagrams, speaker notes and dashboard screenshots |
 
 Prepared by **Team E DEPI** — Track: Vulnerability Analyst and Penetration Testing ·
 Supervisor: Mostafa Abdel Moneim Ali Shokran.
+
+**Maintenance update (7 December 2026):** the dashboard result panel now waits for a
+terminal state and clears before every render; the API validates thread counts,
+algorithms and wordlists and marks live endpoints `no-store`; 45 core checks and three
+Selenium browser regressions cover the fix.
 
 Rebuild the PDF after editing the Markdown with `python3 docs/build_pdf.py`
 (requires `markdown` and `weasyprint`). Rebuild the deck with
@@ -89,8 +94,8 @@ the built-in engine").
 
 ```bash
 # 1) plain git clone — zero dependencies, Python ≥ 3.9
-git clone https://github.com/YOUR-GITHUB-USERNAME/hashcrypt.git
-cd hashcrypt
+git clone https://github.com/MuadhElsayed/Hash-Cracker.git
+cd Hash-Cracker
 python3 -m hashcrypt --version
 
 # 2) editable install with console entrypoint + dashboard extra
@@ -186,6 +191,8 @@ hashcrypt web --port 5000        # open http://127.0.0.1:5000
 - choose wordlist, algorithm, thread slider, brute-force charset/lengths
 - watch progress live; **■ Stop** button aborts cooperatively
 - recovered plaintext with one-click **COPY**
+- the result panel stays blank until a job reaches a terminal state, and every new
+  result replaces the previous one instead of stacking on it
 - audit-history table with CRACKED/FAILED badges + rate column
 
 ### 9. Generate reference hashes (for testing)
@@ -217,11 +224,26 @@ lengths · `-t` workers · `-p` multiprocessing · `--salt`/`--salt-pos` · `--n
 
 ```bash
 python3 tests/run_tests.py
-# 32 passed, 0 failed
+# 45 passed, 0 failed
 ```
 Covers identification, both engines (threaded & multiprocess), salting, the MD4
-fallback (RFC 1320 vectors incl. multi-block messages) and SQLite auditing. CI runs
-the same suite on Python 3.9 → 3.13 (`.github/workflows/ci.yml`).
+fallback (RFC 1320 vectors incl. multi-block messages), 13 dashboard API checks and
+SQLite auditing. CI runs the same suite on Python 3.9 → 3.13
+(`.github/workflows/ci.yml`).
+
+The dashboard also has an opt-in browser regression test for the result-panel state
+machine (idle first load, a successful job after a failed one, and a rejected submission
+returning to idle):
+
+```bash
+pip install -e ".[dev]"
+python3 tests/test_dashboard_ui.py
+# Ran 3 tests ... OK
+```
+It needs Selenium plus a Chrome/Chromium binary and `chromedriver`; if either is missing,
+the test skips instead of failing. The API-level state transitions behind those behaviours
+are covered in the core suite, so the browser test is an extra guard rather than a CI
+prerequisite.
 
 ---
 
@@ -251,7 +273,8 @@ hashcrypt/
 ├── webapp.py          Phase 3 — optional Flask dashboard
 ├── storage.py         Phase 4 — SQLite audit log & statistics
 └── templates/index.html        dashboard UI (no CDN, works offline)
-tests/run_tests.py    32 self-tests, all phases
+tests/run_tests.py    45 self-tests, all phases
+tests/test_dashboard_ui.py   opt-in Selenium result-panel regressions
 wordlists/            bundled demo wordlist
 docs/                 technical report, PDF and deck builders, figures
 data/audit_log.db     created at first run (gitignored)

@@ -2,7 +2,7 @@
 
 **Hash identification, dictionary and brute-force auditing, CLI and web dashboard**
 
-Software version 2.1.0 · Repository commit `225925d` · Python 3.9–3.13
+Software version 2.1.0 · Repository main · Maintenance update, 7 December 2026 · Python 3.9–3.13
 
 Team E DEPI · Track: Vulnerability Analyst and Penetration Testing · Supervisor: Mostafa Abdel Moneim Ali Shokran
 
@@ -50,10 +50,13 @@ search them.
 This report documents HashCrypt's architecture, walks through its four internal phases —
 identification, candidate search, user interfaces and audit logging — and evaluates the
 tool directly: its CLI and web dashboard were installed and exercised end-to-end, its
-self-test suite was reviewed, and a concrete state-management defect in the dashboard's
-result panel was identified and reproduced. The report closes with an assessment of the
-tool's security posture, its limitations as a production-grade utility, and the changes
-that would be needed to harden it further.
+self-test suite was expanded to 45 checks, and a concrete state-management defect in the
+dashboard's result panel was identified, reproduced, fixed and covered by both API and
+browser regression tests. The dashboard API was also hardened against malformed thread
+counts, unsupported algorithms and missing wordlists, and its dynamic output is now
+escaped and marked non-cacheable. The report closes with an assessment of the tool's
+security posture, its limitations as a production-grade utility, and the changes that
+would be needed to harden it further.
 
 # 2. Introduction
 
@@ -430,7 +433,10 @@ at a time, has no authentication layer, and its own documentation is explicit th
 stay bound to `127.0.0.1`. For this report, the dashboard was started locally, installed
 from the supplied source with `pip install -e .[web]`, and exercised directly in a
 headless browser so that every screenshot below reflects the actual running v2.1.0 code
-rather than the promotional screenshot bundled in the repository's `docs/` folder.
+rather than the promotional screenshot bundled in the repository's `docs/` folder. The
+result panel is deliberately blank while the job is `idle`, `starting`, `running` or
+`stopping`; it is populated only when the job reaches `done`, `aborted` or `error`, and
+it is cleared before each terminal render so a new result can never stack on an old one.
 
 ![Target configuration panel](assets/dashboard_target.png)
 
@@ -510,20 +516,34 @@ package can be run without installing the entry point via `python -m hashcrypt -
 ## 10.1 Automated Self-Tests
 
 The project ships `tests/run_tests.py`, a self-contained suite (no `pytest` dependency)
-covering hash identification, both the dictionary and brute-force paths, multiprocessing,
-salt handling, the NTLM/MD4 fallback against known reference vectors, and the SQLite audit
-store. A GitHub Actions workflow (`.github/workflows/ci.yml`) runs this suite across Python
-3.9 through 3.13 on every push, which is a reasonable minimum bar for a small open-source
-utility and gives a hiring reviewer a quick, verifiable signal that the engine's core logic
-is exercised automatically rather than only by hand.
+now comprising 45 checks. It covers hash identification, both the dictionary and
+brute-force paths, multiprocessing, salt handling, the NTLM/MD4 fallback against known
+reference vectors, and the SQLite audit store. Thirteen of those checks exercise the
+dashboard API: initial idle state, first page render, form and JSON identification, job
+submission and completion, plaintext recovery, audit-history recording, rejection of
+invalid thread counts, missing wordlists and unsupported algorithms, and the `no-store`
+cache policy on the live status and history endpoints. A second, opt-in browser test
+(`tests/test_dashboard_ui.py`) drives a headless Chrome/Chromium session and asserts the
+three behaviours that caused the original defect: the result panel is empty on first load,
+a successful job replaces a previous failure instead of appending to it, and a rejected
+submission returns the status card to `idle` rather than leaving it stuck on `starting`.
+
+A GitHub Actions workflow (`.github/workflows/ci.yml`) runs the core 45-check suite across
+Python 3.9 through 3.13 on every push, which is a reasonable minimum bar for a small
+open-source utility and gives a hiring reviewer a quick, verifiable signal that the
+engine's core logic is exercised automatically rather than only by hand. The browser test
+is intentionally opt-in because it needs Selenium, a Chrome/Chromium binary and a matching
+`chromedriver`; the installation and invocation are documented in the project README.
 
 ## 10.2 Functional Demonstration
 
 Beyond reading the source, this review installed HashCrypt into a clean virtual
 environment and ran it directly, both through the CLI (Section 8.1) and through the web
-dashboard, against hashes generated for this report with `hashcrypt gen`. Four dictionary
-jobs and one brute-force job were run against the bundled 33-word demonstration list and a
-6-character lowercase charset respectively:
+dashboard, against hashes generated for this report with `hashcrypt gen`. Five jobs were
+run: four dictionary jobs against the bundled 33-word demonstration list, and one
+brute-force job over the 26-letter lowercase keyspace of lengths 1–2 (702 candidates).
+The CLI jobs below use a single worker so that the attempt counts are deterministic;
+the dashboard was separately exercised with the default four workers.
 
 | # | Algorithm | Target (truncated) | Result | Attempts |
 |---|---|---|---|---|
@@ -531,7 +551,7 @@ jobs and one brute-force job were run against the bundled 33-word demonstration 
 | 2 | md5 | `e10adc3949ba…` | CRACKED → 123456 | 2 / 33 |
 | 3 | sha256 | `8c6976e5b541…` | failed (not in list) | 33 / 33 |
 | 4 | md5 | `5f4dcc3b5aa7…` | CRACKED → password | 23 / 33 |
-| 5 | sha256 (brute) | `a2f28e2b1232…` | CRACKED → zy | 257 / 258 |
+| 5 | sha256 (brute) | `a2f28e2b1232…` | CRACKED → zy | 701 / 702 |
 
 Job 3 is a true negative rather than a defect: the target was the SHA-256 digest of
 “admin”, and the bundled wordlist contains “admin123” but not the bare word “admin”, so a
@@ -539,78 +559,104 @@ correctly operating engine should report it as not found — and it did. All fiv
 independently verified by recomputing each digest with Python's own `hashlib` before
 submitting it, confirming the engine's dictionary and brute-force comparisons are correct.
 
-## 10.3 Finding: Result-Panel State Handling in the Web Dashboard
+## 10.3 Finding and Fix: Result-Panel State Handling in the Web Dashboard
 
-> **Finding — misleading result state (low severity, cosmetic)**
+> **Finding and fix — stale result state (low severity, cosmetic; fixed in this revision)**
 >
-> The dashboard's result panel can display a stale “not recovered” message at the same
-> time as a genuine successful result, because the front-end JavaScript clears the panel's
-> contents on a failure but only appends to it on a success.
+> The dashboard could display a stale “not recovered” message at the same time as a
+> genuine successful result, and could show “not recovered” before any job had ever run.
+> The front end treated the `idle` state as terminal and appended success output without
+> first clearing the panel. Both paths are now fixed, and the exact sequences are covered
+> by API checks and browser regression tests.
 
-This was found, not assumed, during the functional demonstration above. Two reproduction
-steps surfaced it independently:
+The defect was found during the functional demonstration above, not assumed from reading
+the code. Two reproduction steps surfaced it independently:
 
-- On a freshly started server (before any job has ever been submitted), the status
-  endpoint's default job state is `{"state": "idle"}` with no `found` key. The dashboard's
-  polling loop only special-cases `running`, `starting` and `stopping`; every other state —
-  including `idle` — falls through to the terminal-result branch, which paints
-  “✗ not recovered” before the operator has run anything at all (Figure 5).
-- Within one page session, after Job 3 above failed, the panel correctly replaced its
-  contents with a fresh “not recovered” message. When Job 4 then succeeded immediately
-  afterwards (no page reload in between), the success branch appended the new
-  “🔓 password” result to the panel without first clearing it, leaving both messages
-  stacked in the same box (Figure 6).
+- On a freshly started server, before any job had been submitted, the status endpoint
+  returned `{"state": "idle"}` with no `found` key. The dashboard's polling loop only
+  special-cased `running`, `starting` and `stopping`; every other state — including
+  `idle` — fell through to the terminal-result branch, which painted “✗ not recovered”
+  before the operator had run anything at all.
+- Within one page session, after Job 3 failed, the panel correctly replaced its contents
+  with a fresh “not recovered” message. When Job 4 then succeeded immediately afterwards
+  (no page reload in between), the success branch appended the new “🔓 password” result
+  to the panel without clearing it, leaving both messages stacked in the same box.
 
-![Dashboard on first load with idle state](assets/dashboard_idle_bug.jpg)
-
-<p class="figcaption">Figure 5 — Dashboard on first load, no job ever submitted: state is “idle” at 0.0%, yet the result panel already reads “✗ not recovered.”</p>
-
-![Dashboard after a failed job followed by a successful one](assets/dashboard_stale_result.png)
-
-<p class="figcaption">Figure 6 — Live Cracking Session panel after a failed job (Job 3) is immediately followed by a successful one (Job 4) in the same page session, without a reload.</p>
-
-The relevant logic, reconstructed from the dashboard's client-side script, is:
-
-**Terminal-state rendering (abridged)**
+The defective client-side logic was, in abridged form:
 
 ```javascript
+if (state === "running" || state === "starting" || state === "stopping") return;
 if (state === "aborted") {
-  box.className = "result bad";
   box.innerHTML = `...aborted...`;             // replaces contents
 } else if (found) {
-  box.className = "result ok";
   box.appendChild(pwElement);                  // ADDS to existing contents
   box.appendChild(subElement);
 } else {
-  box.className = "result bad";
   box.innerHTML = `✗ not recovered ...`;        // replaces contents
 }
 ```
 
-The underlying engine result is correct in every case — the audit log and the history
-table (Figure 4) always show the right algorithm, status and plaintext. This is a
-front-end presentation defect, not a cracking-logic defect, and a low-severity one given
-the dashboard is explicitly a single-operator, localhost-only tool; it is reported here
-because a result panel that can show a false negative next to a true positive is exactly
-the kind of inconsistency worth catching before a tool like this is relied on for a real
-audit. The straightforward fix is to clear the panel's contents (`box.innerHTML = ""`) at
-the top of every terminal-state branch, including the success branch, before appending
-anything new; the `idle` state should also be treated the same as `running`/`starting` —
-that is, left untouched — rather than falling through to the failure-rendering branch.
+There were therefore two independent presentation defects: `idle` was not treated as a
+non-terminal state, and the success branch did not clear the panel before rendering. The
+underlying engine result was correct in every case — the audit log and the history table
+always showed the right algorithm, status and plaintext — so this was a front-end state
+bug, not a cracking-logic bug.
+
+**The fix.** The dashboard now distinguishes non-terminal states (`idle`, `starting`,
+`running`, `stopping`) from terminal ones (`done`, `aborted`, `error`) and renders nothing
+until a job actually reaches a terminal state. Every terminal branch, including success,
+calls `replaceChildren()` before adding output, so a new result can never stack on an old
+one. Submitting a new job also clears the panel and resets the counters and status cards.
+The success and error paths build their output from DOM text nodes rather than string
+concatenation, and the identification preview and audit-history rows escape
+server-provided strings before insertion. The result panel carries `role="status"` and
+`aria-live="polite"` so assistive technology announces the recovered value.
+
+**Supporting hardening.** While fixing the panel, the Flask API was hardened as well.
+`/crack` now returns `400` for a non-integer thread count and for an unsupported
+algorithm, `404` for a missing wordlist path, and it accepts either form-encoded or JSON
+input. `/status` and `/history` send `Cache-Control: no-store` so a stale browser cache
+cannot reintroduce the same class of problem. A failed submission calls `resetUI()`,
+which returns the status card to `idle` and re-enables the controls instead of leaving the
+interface stuck on `starting`.
+
+**Verification.** The core suite now contains 45 checks, 13 of them against the dashboard
+API, and reports `45 passed, 0 failed`. The opt-in Selenium test
+(`tests/test_dashboard_ui.py`) drives a real headless Chromium session through three
+regression sequences: the panel is hidden and empty on first load; a failed job followed
+by a successful one leaves only the recovered plaintext, never the old “not recovered”
+text; and a rejected submission returns the status card to `idle` with the result panel
+still empty. All three browser tests pass locally. Figures 5 and 6 show the fixed
+dashboard in two of those states.
+
+![Dashboard on first load with the result panel correctly empty](assets/dashboard_idle_fixed.png)
+
+<p class="figcaption">Figure 5 — After the fix, first load with no job submitted: the state is “idle” at 0.0%, and the result panel is absent rather than showing a false “not recovered.”</p>
+
+![Dashboard after a failed job followed by a successful one](assets/dashboard_success_after_failure.png)
+
+<p class="figcaption">Figure 6 — After the fix, a failed SHA-256 job (Job 3) followed immediately by a successful MD5 job (Job 4) in the same page session: the panel contains only “🔓 password,” with no stale failure message and no stacked output.</p>
+
+The audit log, history table and engine statistics were already correct; the change makes
+the visible result agree with them. A result panel that can display a false negative next
+to a true positive is exactly the kind of inconsistency worth catching before a tool is
+relied on for a real audit, and the regression tests now make that specific failure mode
+reproducible rather than incidental.
 
 # 11. Performance Observations
 
 <p class="backlink"><a href="#table-of-contents">↑ Back to contents</a></p>
 
-The hash rates reported by the five demonstration jobs in Section 10.2 ranged from roughly
-47,000 to 406,000 hashes per second on the evaluation machine, measured by the engine's own
-`attempts / elapsed` calculation. These numbers should not be read as a benchmark: every
-job in the demonstration completed in under two milliseconds against a 33-word list or a
-258-candidate keyspace, which is far too little work to amortise Python's interpreter
-start-up and thread-pool scheduling overhead — the same “crack dragon with md5” job was
-measured at 139,240 h/s through the web dashboard and at 405,527 h/s through the CLI in the
-same environment, a 2.9× spread for identical work, which is measurement noise rather than
-a real difference between the two interfaces.
+The hash rates reported by the five demonstration jobs varied widely, from roughly
+200 h/s to about 76,000 h/s in the deterministic single-worker runs, measured by the
+engine's own `attempts / elapsed` calculation. These numbers should not be read as a
+benchmark: every job finished in at most a few dozen milliseconds against a 33-word list
+or a 702-candidate keyspace, which is far too little work to amortise Python's interpreter
+start-up and thread-pool scheduling overhead. Repeated runs of identical work varied by
+more than an order of magnitude — the same “crack dragon with md5” job measured 4,128 h/s
+in one single-worker run and 139,240 h/s through the four-worker web dashboard in another.
+That spread is measurement noise and pool overhead, not evidence that one interface is
+faster than the other.
 
 A meaningful throughput measurement would need a wordlist or keyspace large enough to run
 for at least several seconds, and would need to compare `--threads` against
@@ -660,9 +706,10 @@ issue.
   own README acknowledges by scope rather than treating as an oversight.
 - **Dictionary mode loads the full wordlist into memory** and de-duplicates it through a
   set, which will not scale to multi-gigabyte wordlists without a streaming rewrite.
-- **The dashboard's result-panel state bug** (Section 10.3) should be fixed, and would
-  benefit from an automated front-end test (even a simple Playwright script asserting the
-  panel's text after a fail-then-succeed sequence) so it cannot silently return.
+- **The dashboard's result-panel state bug is fixed** (Section 10.3) and covered by a
+  browser regression test, but that test is opt-in: CI runs the 45-check API suite and
+  does not yet provision Chrome/Chromium, so a browser-only regression would not be
+  caught until the UI test is run locally or a browser job is added to the workflow.
 - **No published performance baseline** (Section 11) makes it hard for an operator to size
   a wordlist or a brute-force keyspace against a time budget before starting a real job.
 - **The `--salt` option only supports a fixed prepend or append string**, which models
@@ -679,13 +726,16 @@ audit log, and no behavioural drift between the CLI and the dashboard because bo
 same functions. Its identification heuristics correctly represent genuine ambiguity as a
 ranked list rather than a false single answer, its brute-force engine partitions a keyspace
 arithmetically rather than materialising it, and its NTLM support degrades gracefully on
-OpenSSL builds without MD4. Hands-on testing for this report confirmed all of that behaves
-as documented, and also surfaced one concrete, reproducible defect in the dashboard's
-client-side result rendering (Section 10.3) — a useful reminder that even a well-structured
-backend can ship a front end whose state handling was not fully reasoned through. With
-salted-format support and a cleared-up result panel, HashCrypt would be a solid,
-honestly-scoped teaching and lab tool for exactly the approved-use cases its own
-documentation describes.
+OpenSSL builds without MD4. Hands-on testing for this report confirmed all of that
+behaves as documented, and also surfaced one concrete, reproducible defect in the
+dashboard's client-side result rendering (Section 10.3). That defect has now been fixed:
+non-terminal states no longer render a result, every terminal render clears the panel
+first, and API and browser regression tests cover the exact idle, fail-then-success and
+rejected-submission sequences. The same revision also hardened the dashboard API against invalid input and
+escaped the dynamic values shown in the interface. With its result panel fixed and
+covered by regression tests — and with salted-format support still the main functional
+gap — HashCrypt is a solid, honestly-scoped teaching and lab tool for exactly the
+approved-use cases its own documentation describes.
 
 # 15. References
 

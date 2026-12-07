@@ -274,7 +274,7 @@
         <div class="stat"><div class="k">Engine</div><div class="v" id="st-engine">—</div></div>
         <div class="stat"><div class="k">Method</div><div class="v" id="st-method">—</div></div>
       </div>
-      <div class="result" id="result"></div>
+      <div class="result" id="result" role="status" aria-live="polite"></div>
     </div>
 
     <div class="card">
@@ -320,10 +320,10 @@ $("hash").addEventListener("input", () => {
         if (j.error) return;
         const box = $("idbox");
         box.style.display = "block";
-        box.innerHTML = `<span class="best">${j.best || "unknown"}</span>` +
-          ` length: ${j.length} · ${j.charset}<div class="cands">` +
+        box.innerHTML = `<span class="best">${escapeHtml(j.best || "unknown")}</span>` +
+          ` length: ${j.length} · ${escapeHtml(j.charset)}<div class="cands">` +
           j.candidates.slice(0,4).map(c =>
-            `${c.name} <span style="opacity:.6">${Math.round(c.confidence*100)}%</span>`
+            `${escapeHtml(c.name)} <span style="opacity:.6">${Math.round(c.confidence*100)}%</span>`
           ).join(" · ") + "</div>";
       }).catch(() => {});
   }, 350);
@@ -341,13 +341,23 @@ function submitHash(ev) {
   });
   $("go").disabled = true; $("stopbtn").disabled = false;
   $("result").className = "result";
+  $("result").replaceChildren();
+  $("st-state").textContent = "starting";
+  $("pct").textContent = "0.0";
+  $("bar").style.width = "0%";
+  $("st-algo").textContent = "—";
+  $("st-count").textContent = "0";
+  $("st-total").textContent = "—";
+  $("st-rate").textContent = "0 h/s";
+  $("st-engine").textContent = "—";
+  $("st-method").textContent = "—";
   $("histempty").textContent = "";
   fetch("/crack", {method:"POST",
       headers:{"Content-Type":"application/x-www-form-urlencoded"}, body})
     .then(r => r.json()).then(j => {
       if (j.error) { toast(j.error); resetUI(); }
       else pollStatus();
-    }).catch(() => toast("dashboard unreachable"));
+    }).catch(() => { toast("dashboard unreachable"); resetUI(); });
   return false;
 }
 
@@ -381,13 +391,14 @@ function refreshStatus() {
       (j.state === "running" || j.state === "starting") ? "" : "none";
     if (j.state === "running") $("jobstate").textContent = "RUNNING";
 
-    if (jobDone) return;
-    if (j.state === "running" || j.state === "starting" || j.state === "stopping") return;
+    if (!terminal || jobDone) return;
     jobDone = true;
     clearInterval(pollTimer); pollTimer = null;
     $("go").disabled = false; $("stopbtn").disabled = true;
     $("bar").className = "progress-bar";
     const box = $("result");
+    box.className = "result";
+    box.replaceChildren();           // never stack a new result on an old one
     if (j.state === "aborted") {
       box.className = "result bad";
       box.innerHTML = `<div class="pw">⏹ aborted</div>
@@ -395,8 +406,9 @@ function refreshStatus() {
     } else if (j.found) {
       box.className = "result ok";
       const pw = document.createElement("div"); pw.className = "pw";
-      pw.innerHTML = `<span class="pwtext"></span>`;
-      pw.querySelector(".pwtext").textContent = "🔓 " + j.plaintext;
+      const pwtext = document.createElement("span"); pwtext.className = "pwtext";
+      pwtext.textContent = "🔓 " + j.plaintext;
+      pw.appendChild(pwtext);
       const cp = document.createElement("button");
       cp.className = "copy"; cp.textContent = "COPY";
       cp.onclick = () => copyText(j.plaintext);
@@ -408,8 +420,11 @@ function refreshStatus() {
       box.appendChild(pw); box.appendChild(sub);
     } else if (j.state === "error") {
       box.className = "result bad";
-      box.innerHTML = `<div class="pw">⚠ error</div>
-        <div class="sub">${(j.error||"unknown").replace(/[<>&]/g,"")}</div>`;
+      const pw = document.createElement("div"); pw.className = "pw";
+      pw.textContent = "⚠ error";
+      const sub = document.createElement("div"); sub.className = "sub";
+      sub.textContent = j.error || "unknown";
+      box.appendChild(pw); box.appendChild(sub);
     } else {
       box.className = "result bad";
       box.innerHTML = `<div class="pw">✗ not recovered</div>
@@ -430,10 +445,13 @@ function loadHistory() {
       const tr = document.createElement("tr");
       const badge = r.found ? `<span class="badge cracked">CRACKED</span>`
                             : `<span class="badge failed">FAILED</span>`;
+      const target = escapeHtml((r.target_hash || "").slice(0, 12));
+      const algo = escapeHtml(r.hash_algo || "—");
+      const ts = escapeHtml(r.ts_utc || "—");
       tr.innerHTML =
-        `<td>${r.id}</td><td>${r.ts_utc}</td>` +
-        `<td><span class="algo">${r.hash_algo}</span></td>` +
-        `<td class="mono">${r.target_hash.slice(0,12)}…</td><td>${badge}</td>` +
+        `<td>${r.id}</td><td>${ts}</td>` +
+        `<td><span class="algo">${algo}</span></td>` +
+        `<td class="mono">${target}…</td><td>${badge}</td>` +
         `<td class="mono">${r.found ? escapeHtml(r.plaintext) : "—"}</td>` +
         `<td>${fmt(r.attempts)}</td><td>${(r.elapsed_sec||0).toFixed(2)}s</td>` +
         `<td>${fmtRate(r.rate_hps)}</td>`;
@@ -470,6 +488,10 @@ function toast(msg, okStyle) {
 function resetUI() {
   $("go").disabled = false; $("stopbtn").disabled = true;
   $("bar").className = "progress-bar";
+  $("bar").style.width = "0%";
+  $("st-state").textContent = "idle";
+  $("pct").textContent = "0.0";
+  $("jobstate").style.display = "none";
 }
 loadHistory();
 pollStatus();

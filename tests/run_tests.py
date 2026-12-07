@@ -7,6 +7,7 @@ import hashlib
 import os
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -104,6 +105,74 @@ def t_md4_fallback():
           f"pure={cracker._pure_md4(long_msg).hex()} ref={ref}")
 
 
+def t_webapp():
+    print("- Phase 3: web dashboard API")
+    try:
+        from hashcrypt import webapp
+    except ImportError as exc:
+        print(f"  [skip] Flask/web dashboard unavailable: {exc}")
+        return
+    if getattr(webapp, "app", None) is None:
+        print("  [skip] Flask is not installed")
+        return
+
+    with tempfile.TemporaryDirectory() as d:
+        db_path = os.path.join(d, "web-audit.db")
+        original_db = storage.AuditDB
+        storage.AuditDB = lambda: original_db(db_path)   # keep tests out of data/
+        try:
+            with webapp._job_lock:
+                webapp._job.clear()
+                webapp._job["state"] = "idle"
+            client = webapp.app.test_client()
+
+            r = client.get("/status")
+            j = r.get_json()
+            check("dashboard starts idle", r.status_code == 200 and j["state"] == "idle")
+            check("dashboard idle has no result", "found" not in j)
+
+            r = client.get("/")
+            check("dashboard page renders", r.status_code == 200 and b"HashCrypt" in r.data)
+
+            target = "8621ffdbc5698829397d97767ac13db3"       # md5("dragon")
+            r = client.post("/identify", data={"hash": target})
+            check("dashboard identify MD5", r.get_json().get("best") == "MD5")
+            r = client.post("/identify", json={"hash": target})
+            check("dashboard identify JSON body", r.get_json().get("best") == "MD5")
+
+            r = client.post("/crack", data={"hash": target, "threads": "2"})
+            check("dashboard crack accepted", r.status_code == 200)
+            status = {}
+            for _ in range(100):
+                status = client.get("/status").get_json()
+                if status.get("state") in ("done", "error", "aborted"):
+                    break
+                time.sleep(0.05)
+            check("dashboard job completes", status.get("state") == "done",
+                  status.get("state"))
+            check("dashboard recovers plaintext",
+                  status.get("found") is True and status.get("plaintext") == "dragon")
+            hist = client.get("/history").get_json().get("history", [])
+            check("dashboard history records job",
+                  any(row["target_hash"] == target for row in hist))
+
+            r = client.post("/crack", data={"hash": target, "threads": "many"})
+            check("dashboard rejects bad threads", r.status_code == 400)
+            r = client.post("/crack", data={"hash": target,
+                                            "wordlist": "/no/such/wordlist.txt"})
+            check("dashboard rejects missing wordlist", r.status_code == 404)
+            r = client.post("/crack", data={"hash": target, "algo": "definitely-not-real"})
+            check("dashboard rejects unsupported algorithm", r.status_code == 400)
+            check("dashboard live endpoints are no-store",
+                  client.get("/status").headers.get("Cache-Control") == "no-store" and
+                  client.get("/history").headers.get("Cache-Control") == "no-store")
+        finally:
+            storage.AuditDB = original_db
+            with webapp._job_lock:
+                webapp._job.clear()
+                webapp._job["state"] = "idle"
+
+
 def t_storage():
     print("- Phase 4: audit storage")
     with tempfile.TemporaryDirectory() as d:
@@ -129,6 +198,7 @@ if __name__ == "__main__":
     t_identifier()
     t_engines()
     t_md4_fallback()
+    t_webapp()
     t_storage()
     print(f"\n{PASS} passed, {FAIL} failed")
     raise SystemExit(1 if FAIL else 0)

@@ -42,8 +42,8 @@ COVER_HTML = f"""
   <div class="cover-meta">
     <div class="cover-row"><span>SOFTWARE</span><span>v2.1.0</span></div>
     <div class="cover-row"><span>REPOSITORY</span><span>MuadhElsayed/Hash-Cracker</span></div>
-    <div class="cover-row"><span>COMMIT</span><span>225925d · 12 November 2026</span></div>
-    <div class="cover-row"><span>DATE</span><span>5 December 2026</span></div>
+    <div class="cover-row"><span>REVISION</span><span>main · maintenance update</span></div>
+    <div class="cover-row"><span>DATE</span><span>7 December 2026</span></div>
     <div class="cover-row"><span>PREPARED BY</span><span>Team E DEPI</span></div>
     <div class="cover-row"><span>TRACK</span><span>Vulnerability Analyst and Penetration Testing</span></div>
     <div class="cover-row"><span>SUPERVISOR</span><span>Mostafa Abdel Moneim Ali Shokran</span></div>
@@ -66,7 +66,7 @@ CSS = """
     font-size: 7pt; color: #9a7b7b; font-family: "DejaVu Sans", sans-serif;
   }
   @bottom-left {
-    content: "5 December 2026";
+    content: "7 December 2026";
     font-size: 7pt; color: #9a7b7b; font-family: "DejaVu Sans", sans-serif;
   }
   @bottom-right {

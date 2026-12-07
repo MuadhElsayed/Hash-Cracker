@@ -29,12 +29,13 @@ keywords = ["hash", "cracker", "md5", "ntlm", "sha256", "dictionary",
             "brute-force", "password", "audit", "offensive-security"]
 
 [project.urls]
-Homepage = "https://github.com/YOUR-GITHUB-USERNAME/hashcrypt"
-Documentation = "https://github.com/YOUR-GITHUB-USERNAME/hashcrypt#readme"
-Issues = "https://github.com/YOUR-GITHUB-USERNAME/hashcrypt/issues"
+Homepage = "https://github.com/MuadhElsayed/Hash-Cracker"
+Documentation = "https://github.com/MuadhElsayed/Hash-Cracker#readme"
+Issues = "https://github.com/MuadhElsayed/Hash-Cracker/issues"
 
 [project.optional-dependencies]
 web = ["flask>=2.3"]
+dev = ["flask>=2.3", "selenium>=4.20"]
 
 [project.scripts]
 hashcrypt = "hashcrypt.cli:main"

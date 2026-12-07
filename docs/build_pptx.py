@@ -316,7 +316,7 @@ def slide_cover(prs):
     add_line(slide, 0.8, 6.55, 12.5, 6.55, LINE, 0.75)
     add_text(slide, "github.com/MuadhElsayed/Hash-Cracker", 0.8, 6.7,
              7.0, 0.25, size=9, color=MUTED, font=MONO)
-    add_text(slide, "Commit 225925d  ·  12 November 2026",
+    add_text(slide, "Repository main  ·  7 December 2026",
              7.2, 6.7, 5.3, 0.25, size=9, color=DIM, align=PP_ALIGN.RIGHT)
     add_note(
         slide,
@@ -324,9 +324,9 @@ def slide_cover(prs):
         "Python toolkit for hash identification and password auditing. The deck "
         "follows the written report section by section: background and system "
         "overview, the identification and cracking engines, audit logging and "
-        "interfaces, installation, hands-on evaluation, the dashboard defect, "
-        "performance, security and limitations. The report is aligned to commit "
-        "225925d and to the published 32-test repository. It was prepared by "
+        "interfaces, installation, hands-on evaluation, the dashboard finding "
+        "and fix, performance, security and limitations. The report is aligned to "
+        "the current main branch and its 45-check suite. It was prepared by "
         "Team E DEPI on the Vulnerability Analyst and Penetration Testing track, "
         "under the supervision of Mostafa Abdel Moneim Ali Shokran."
     )
@@ -342,7 +342,7 @@ def slide_contents(prs):
         ("03", "Identification", "Section 5: markers, signatures, ranked candidates."),
         ("04", "Cracking engine", "Section 6: dictionary, brute force, concurrency."),
         ("05", "Audit & interfaces", "Sections 7–8: SQLite schema, CLI, dashboard."),
-        ("06", "Evaluation & close", "Sections 9–15: install, tests, finding, security."),
+        ("06", "Evaluation & close", "Sections 9–15: install, tests, finding & fix, security."),
     ]
     for index, (number, title, body) in enumerate(items):
         col, row = index % 2, index // 2
@@ -401,8 +401,8 @@ def slide_document_info(prs):
         slide,
         "This page fixes the document's scope. The report was prepared by Team E "
         "DEPI on the Vulnerability Analyst and Penetration Testing track, supervised "
-        "by Mostafa Abdel Moneim Ali Shokran. The subject is HashCrypt 2.1.0 at "
-        "commit 225925d under the MIT licence. The method is a static review of the "
+        "by Mostafa Abdel Moneim Ali Shokran. The subject is HashCrypt 2.1.0 on "
+        "the current main branch under the MIT licence. The method is a static review of the "
         "full source tree plus hands-on execution of the CLI and the local dashboard "
         "in an isolated environment. The use notice is deliberately explicit: the "
         "work is limited to systems and hashes the operator owns or has written "
@@ -425,14 +425,14 @@ def slide_abstract(prs):
         slide,
         "The report documents the four internal phases, walks through the source, "
         "and evaluates the tool directly: the CLI and dashboard were exercised "
-        "end-to-end, the self-test suite was reviewed, and a concrete dashboard "
-        "state-management defect was reproduced.",
+        "end-to-end, the self-test suite was expanded to 45 checks, and a concrete "
+        "dashboard state-management defect was reproduced, fixed and regression-tested.",
         0.65, 3.35, 6.6, 1.5, size=10.2, color=MUTED, spacing=1.12,
     )
     tiles = [
         ("14", "algorithm names", "12 hashlib + MD4 + NTLM"),
         ("4", "internal phases", "identify · search · interface · audit"),
-        ("1", "reproduced defect", "dashboard result-panel state"),
+        ("45", "core checks", "13 dashboard API · 3 browser tests"),
     ]
     for index, (number, label, detail) in enumerate(tiles):
         y = 1.7 + index * 1.2
@@ -453,7 +453,7 @@ def slide_abstract(prs):
         add_text(slide, label, x + 0.48, 5.34, 1.75, 0.25, size=8.5, color=MUTED)
     add_rect(slide, 0.65, 5.95, 12.0, 0.58, CARD, LINE, radius=0.04)
     add_rect(slide, 0.65, 5.95, 0.08, 0.58, RED)
-    add_text(slide, "One engine · two interfaces · one audit log · one reproduced defect.",
+    add_text(slide, "One engine · two interfaces · one audit log · fixed and regression-tested.",
              0.9, 6.08, 11.5, 0.3, size=12, color=TEXT, bold=True)
     add_footer(slide, 4)
     add_note(
@@ -462,10 +462,11 @@ def slide_abstract(prs):
         "twelve hashlib-backed digests, MD4 with a pure-Python fallback, and NTLM. "
         "It is organised as four phases: "
         "identification, candidate search, interfaces and audit logging. The review "
-        "confirmed the engine behaves as documented and also reproduced one concrete "
-        "defect in the dashboard's result panel. The supporting numbers are thirty-five "
-        "identification rules, six CLI commands, five web endpoints, sixteen audit "
-        "columns and five Python versions in CI."
+        "confirmed the engine behaves as documented and found one concrete defect in "
+        "the dashboard's result panel; that defect was reproduced, fixed and covered by "
+        "regression tests. The supporting numbers are thirty-five identification rules, "
+        "six CLI commands, five web endpoints, sixteen audit columns, five Python "
+        "versions in CI, 45 core checks and three browser tests."
     )
 
 
@@ -932,9 +933,9 @@ def slide_interfaces(prs):
              0.85, 4.43, 5.6, 0.24, size=7.8, color=GREEN, font=MONO)
     add_text(slide, "[✓] CRACKED → dragon", 0.85, 4.71, 5.6, 0.24,
              size=8.0, color=GOLD, font=MONO)
-    add_text(slide, "ATTEMPTS 14 / 33  ·  405,527 h/s", 0.85, 4.99, 5.6, 0.24,
+    add_text(slide, "ATTEMPTS 14 / 33  ·  4.1k h/s", 0.85, 4.99, 5.6, 0.24,
              size=8.0, color=TEXT, font=MONO)
-    add_text(slide, "ENGINE threading × 4 — dictionary", 0.85, 5.27, 5.6, 0.24,
+    add_text(slide, "ENGINE threading × 1 — dictionary", 0.85, 5.27, 5.6, 0.24,
              size=8.0, color=TEXT, font=MONO)
     add_text(slide, "TTY-aware colour  ·  loopback dashboard  ·  single job",
              0.65, 6.2, 6.0, 0.3, size=9, color=DIM)
@@ -1059,7 +1060,7 @@ def slide_installation(prs):
 
 def slide_testing(prs):
     slide = new_slide(prs)
-    add_kicker_title(slide, "10 · Testing & evaluation", "Self-tests, CI and five hands-on jobs.")
+    add_kicker_title(slide, "10 · Testing & evaluation", "45 checks, CI and five hands-on jobs.")
     add_text(slide, "5", 0.65, 1.65, 1.2, 1.1, size=60, color=GREEN, bold=True, spacing=0.8)
     add_text(slide, "demonstration jobs", 0.7, 2.78, 4.0, 0.3, size=12, color=TEXT, bold=True)
     add_text(slide, "Four dictionary runs and one brute-force run.", 0.7, 3.08, 4.5, 0.3,
@@ -1067,11 +1068,12 @@ def slide_testing(prs):
     add_rect(slide, 0.65, 3.55, 5.2, 2.15, CARD, LINE, radius=0.05)
     add_text(slide, "AUTOMATED", 0.88, 3.7, 2.0, 0.22, size=8.2, color=RED, bold=True)
     add_bullets(slide, [
-        "tests/run_tests.py — no pytest dependency",
+        "tests/run_tests.py — 45 checks, no pytest",
+        "13 dashboard API checks",
         "CI across Python 3.9 through 3.13",
-        "Ubuntu 24.04 · fail-fast disabled",
-        "Covers identification, both engines, NTLM/MD4, storage",
-    ], 0.88, 3.98, 4.7, 1.3, size=8.6, bullet_color=RED, spacing=4)
+        "Covers identification, engines, NTLM/MD4, storage",
+        "Selenium UI test — 3 browser regressions",
+    ], 0.88, 3.95, 4.7, 1.35, size=8.1, bullet_color=RED, spacing=2)
     cursor = 0.88
     for version in ["3.9", "3.10", "3.11", "3.12", "3.13"]:
         add_chip(slide, version, cursor, 5.25, w=0.92, h=0.26,
@@ -1083,7 +1085,7 @@ def slide_testing(prs):
         ["2", "md5", "CRACKED → 123456", "2 / 33"],
         ["3", "sha256", "not in list", "33 / 33"],
         ["4", "md5", "CRACKED → password", "23 / 33"],
-        ["5", "sha256 brute", "CRACKED → zy", "257 / 258"],
+        ["5", "sha256 brute", "CRACKED → zy", "701 / 702"],
     ]
     add_table(slide, rows, 6.1, 1.65, [0.5, 1.55, 3.25, 1.4],
               row_h=0.46, header_h=0.4, size=8.8, header_size=8.2)
@@ -1094,60 +1096,68 @@ def slide_testing(prs):
     add_footer(slide, 17)
     add_note(
         slide,
-        "The project ships a self-contained test suite with no pytest dependency. It "
-        "covers identification, both dictionary and brute-force paths, multiprocessing, "
-        "salt handling, the NTLM/MD4 fallback and the SQLite audit store. CI runs it "
-        "across Python 3.9 through 3.13 on Ubuntu 24.04 with fail-fast disabled. The "
-        "hands-on evaluation ran five jobs: three successful dictionary cracks, one "
-        "brute-force crack, and one true negative. Job 3 targeted the SHA-256 digest of "
-        "'admin'; the bundled list contains 'admin123' but not 'admin', so a correct "
-        "engine should report it as not found. Every target was recomputed with hashlib "
-        "before submission."
+        "The project ships a self-contained test suite with no pytest dependency, now "
+        "45 checks. It covers identification, both dictionary and brute-force paths, "
+        "multiprocessing, salt handling, the NTLM/MD4 fallback and the SQLite audit "
+        "store; 13 checks specifically exercise the dashboard API, including validation "
+        "failures and the no-store cache policy. A separate Selenium test drives a real "
+        "headless browser through the idle and fail-then-success result-panel sequences. "
+        "CI runs the core suite across Python 3.9 through 3.13 on Ubuntu 24.04 with "
+        "fail-fast disabled; the browser test is opt-in because it needs Chrome and "
+        "chromedriver. The hands-on evaluation ran five jobs: three successful dictionary "
+        "cracks, one brute-force crack, and one true negative. Job 3 targeted the SHA-256 "
+        "digest of 'admin'; the bundled list contains 'admin123' but not 'admin', so a "
+        "correct engine should report it as not found. Every target was recomputed with "
+        "hashlib before submission."
     )
 
 
 def slide_finding(prs):
     slide = new_slide(prs)
-    add_kicker_title(slide, "10.3 · Finding", "A stale result can sit beside a success.")
-    add_chip(slide, "LOW · COSMETIC", 0.65, 1.65, w=1.55, h=0.3,
-             fill=RGBColor(0x2A, 0x20, 0x12), line=GOLD, color=GOLD,
+    add_kicker_title(slide, "10.3 · Finding & fix", "Found, reproduced, fixed, regression-tested.")
+    add_chip(slide, "FIXED · LOW SEVERITY", 0.65, 1.65, w=2.15, h=0.3,
+             fill=RGBColor(0x10, 0x2A, 0x20), line=GREEN, color=GREEN,
              size=8.0, bold=True)
     add_bullets(slide, [
-        ("First load.", "The idle state falls through to the terminal branch and paints “not recovered”."),
-        ("After a failure.", "A success appends to the panel without clearing the failed message."),
-        ("Engine is correct.", "The audit log and history table show the right status and plaintext."),
-        ("Fix.", "Clear the panel at the top of every terminal branch; treat idle as non-terminal."),
-    ], 0.65, 2.1, 5.55, 3.6, size=9.6, bullet_color=GOLD, spacing=9)
+        ("Root cause.", "Idle was treated as terminal; success appended without clearing the panel."),
+        ("Reproduction.", "First load painted “not recovered”; fail-then-success stacked both messages."),
+        ("Fix.", "Non-terminal guard, replaceChildren() before every terminal render, escaped output."),
+        ("Coverage.", "13 dashboard API checks plus three Selenium browser regressions."),
+        ("Engine was correct.", "The audit log and history always showed the right status and plaintext."),
+    ], 0.65, 2.1, 5.55, 3.6, size=9.1, bullet_color=GREEN, spacing=7)
     add_rect(slide, 6.45, 1.65, 6.2, 3.6, CARD2, LINE, radius=0.04)
     pic = slide.shapes.add_picture(
-        str(ASSETS / "dashboard_stale_result.png"), Inches(6.55), Inches(1.75),
-        width=Inches(6.0)
+        str(ASSETS / "dashboard_success_after_failure.png"), Inches(6.55), Inches(1.73),
+        width=Inches(5.85)
     )
     pic.line.color.rgb = LINE
     pic.line.width = Pt(0.75)
     pic._element.nvPicPr.cNvPr.set(
-        "descr", "Dashboard result panel showing a failed message stacked above a successful password"
+        "descr", "Fixed dashboard after a failed job followed by a successful one, showing only the recovered password"
     )
-    add_text(slide, "Figure 6  ·  failed job followed by a successful one, without a reload",
+    add_text(slide, "Figure 6  ·  after the fix: failure then success, only the password remains",
              6.55, 5.35, 6.0, 0.25, size=8.0, color=DIM, italic=True)
     add_rect(slide, 0.65, 5.95, 12.0, 0.58, CARD, LINE, radius=0.04)
-    add_rect(slide, 0.65, 5.95, 0.08, 0.58, GOLD)
-    add_text(slide, "A front-end presentation defect, not a cracking-logic defect.",
+    add_rect(slide, 0.65, 5.95, 0.08, 0.58, GREEN)
+    add_text(slide, "A front-end presentation defect, fixed and covered by regression tests.",
              0.9, 6.08, 11.5, 0.3, size=11, color=TEXT, bold=True)
     add_footer(slide, 18)
     add_note(
         slide,
-        "This is the one concrete defect found during the hands-on evaluation. On a "
-        "freshly started server, the status endpoint returns state idle with no found "
-        "key; the dashboard's polling loop only special-cases running, starting and "
-        "stopping, so idle falls through to the terminal branch and paints 'not "
-        "recovered' before anything has been run. Separately, after a failed job, a "
-        "successful job appends the new password to the panel without clearing the old "
-        "message, so both appear together. The engine result and the audit log are "
-        "correct in every case. The fix is to clear the panel at the top of every "
-        "terminal branch and treat idle as non-terminal. It is low severity because the "
-        "dashboard is single-operator and loopback-only, but it is worth fixing because "
-        "a false negative next to a true positive undermines trust in the result panel."
+        "This is the one concrete defect found during the hands-on evaluation, and it is "
+        "now fixed. On a freshly started server, the status endpoint returned state idle "
+        "with no found key; the dashboard's polling loop only special-cased running, "
+        "starting and stopping, so idle fell through to the terminal branch and painted "
+        "'not recovered' before anything had been run. Separately, after a failed job, a "
+        "successful job appended the new password to the panel without clearing the old "
+        "message, so both appeared together. The engine result and the audit log were "
+        "correct in every case. The fix adds an explicit terminal-state guard, treats "
+        "idle as non-terminal, calls replaceChildren() before every terminal render, and "
+        "escapes dynamic output. The dashboard API now rejects malformed threads, "
+        "unsupported algorithms and missing wordlists, and the live endpoints are "
+        "no-store. Coverage is 13 dashboard API checks plus three Selenium regressions; the "
+        "screenshot shows the fixed fail-then-success state with only the recovered "
+        "password visible."
     )
 
 
@@ -1155,9 +1165,9 @@ def slide_performance(prs):
     slide = new_slide(prs)
     add_kicker_title(slide, "11 · Performance", "Measured rates, not a benchmark.")
     stats = [
-        ("47k–406k", "hashes per second", "across the five demonstration jobs"),
-        ("<2 ms", "per job", "33-word list or 258-candidate keyspace"),
-        ("2.9×", "web vs CLI", "139,240 vs 405,527 h/s for identical work"),
+        ("5", "demonstration jobs", "four dictionary + one brute force"),
+        ("1–34 ms", "per job", "33-word list or 702-candidate keyspace"),
+        ("no baseline", "published throughput", "identical work varied by more than 10×"),
     ]
     for index, (number, label, detail) in enumerate(stats):
         x = 0.65 + index * 4.1
@@ -1168,34 +1178,27 @@ def slide_performance(prs):
                  size=9.2, color=TEXT, bold=True)
         add_text(slide, detail, x + 0.2, 2.7, 3.45, 0.35,
                  size=8.0, color=MUTED, spacing=1.0)
-    add_text(slide, "OBSERVED RANGE", 0.65, 3.55, 3.0, 0.22,
+    add_text(slide, "WHY THESE NUMBERS ARE NOISE", 0.65, 3.55, 4.0, 0.22,
              size=8.2, color=DIM, bold=True)
-    add_line(slide, 1.0, 3.95, 12.3, 3.95, LINE, 4.0)
-    markers = [(47_000, "47k", "low"), (139_240, "139k", "web"), (405_527, "406k", "CLI")]
-    for value, label, note in markers:
-        x = 1.0 + (value / 450_000) * 11.3
-        dot = slide.shapes.add_shape(
-            MSO_SHAPE.OVAL, Inches(x - 0.08), Inches(3.87), Inches(0.16), Inches(0.16)
-        )
-        dot.fill.solid()
-        dot.fill.fore_color.rgb = RED
-        dot.line.fill.background()
-        dot.shadow.inherit = False
-        add_text(slide, label, x - 0.4, 3.58, 0.8, 0.22,
-                 size=8.0, color=TEXT, bold=True, align=PP_ALIGN.CENTER)
-        add_text(slide, note, x - 0.4, 4.1, 0.8, 0.22,
-                 size=7.5, color=DIM, align=PP_ALIGN.CENTER)
+    add_text(
+        slide,
+        "Every job finished in milliseconds, so interpreter start-up and thread-pool "
+        "scheduling dominate. The same “crack dragon with md5” job measured 4,128 h/s "
+        "with one worker and 139,240 h/s with four. These are observations, not a "
+        "throughput claim.",
+        0.65, 3.88, 11.8, 0.7, size=11, color=TEXT, spacing=1.12,
+    )
     caveats = [
-        ("Tiny workloads", "Every job finished in under two milliseconds; interpreter and pool overhead dominate."),
-        ("Shared host", "Identical work varied by 2.9× between the web dashboard and the CLI."),
-        ("No baseline", "The project ships no benchmark harness or published throughput numbers."),
+        ("Tiny workloads", "33 words or 702 candidates; no sustained hashing."),
+        ("High variance", "Repeat runs of identical work differ by more than 10×."),
+        ("No harness", "The project ships no benchmark script or baseline."),
     ]
     for index, (title, body) in enumerate(caveats):
         x = 0.65 + index * 4.1
-        add_rect(slide, x, 4.65, 3.85, 1.1, CARD2, LINE, radius=0.05)
-        add_text(slide, title, x + 0.18, 4.78, 3.5, 0.25,
+        add_rect(slide, x, 4.75, 3.85, 1.0, CARD2, LINE, radius=0.05)
+        add_text(slide, title, x + 0.18, 4.88, 3.5, 0.25,
                  size=9.2, color=ORANGE, bold=True)
-        add_text(slide, body, x + 0.18, 5.06, 3.5, 0.6,
+        add_text(slide, body, x + 0.18, 5.16, 3.5, 0.5,
                  size=8.2, color=MUTED, spacing=1.03)
     add_rect(slide, 0.65, 6.0, 12.0, 0.55, CARD, LINE, radius=0.04)
     add_rect(slide, 0.65, 6.0, 0.08, 0.55, RED)
@@ -1205,12 +1208,13 @@ def slide_performance(prs):
     add_note(
         slide,
         "These are observations, not a benchmark. The five demonstration jobs reported "
-        "rates from roughly 47,000 to 406,000 hashes per second, but every job finished "
-        "in under two milliseconds against a 33-word list or a 258-candidate keyspace. "
-        "That is far too little work to amortise interpreter start-up and thread-pool "
-        "scheduling. The same 'crack dragon with md5' job measured 139,240 h/s through "
-        "the dashboard and 405,527 h/s through the CLI, a 2.9-times spread for identical "
-        "work. A meaningful measurement would need a multi-second run and an explicit "
+        "rates from roughly 200 to 76,000 hashes per second in the deterministic "
+        "single-worker runs, but every job finished in at most a few dozen milliseconds "
+        "against a 33-word list or a 702-candidate keyspace. That is far too little work "
+        "to amortise interpreter start-up and thread-pool scheduling. The same 'crack "
+        "dragon with md5' job measured 4,128 h/s with one worker and 139,240 h/s with "
+        "four, a spread dominated by pool overhead rather than by the interfaces them-"
+        "selves. A meaningful measurement would need a multi-second run and an explicit "
         "threads-versus-processes comparison. The project does not currently ship a "
         "benchmark harness or published numbers, which the report lists as a "
         "documentation gap rather than a correctness issue."
@@ -1275,20 +1279,20 @@ def slide_limits(prs):
         "No salted-format recovery: bcrypt, scrypt, Argon2 and PBKDF2 are identified only.",
         "No GPU acceleration; every algorithm runs on the CPU through hashlib.",
         "Dictionary mode loads the full wordlist and de-duplicates it through a set.",
-        "The dashboard result-panel state bug needs a fix and a front-end test.",
+        "The browser regression test is opt-in; CI does not provision Chrome yet.",
         "No published performance baseline for either back end.",
         "--salt supports a fixed prepend or append string only.",
-    ], 0.9, 2.2, 5.2, 3.2, size=9.4, bullet_color=DIM, spacing=7)
+    ], 0.9, 2.2, 5.2, 3.2, size=9.2, bullet_color=DIM, spacing=6)
     add_rect(slide, 6.75, 1.65, 5.9, 4.05, CARD2, LINE, radius=0.05)
     add_text(slide, "NEXT", 7.0, 1.85, 2.0, 0.25, size=8.8, color=RED, bold=True)
     add_bullets(slide, [
         "Add bcrypt and other salted formats to the engine.",
         "GPU backend behind the same result contract.",
         "Stream large wordlists instead of loading them fully.",
-        "Playwright test for the result panel's fail-then-succeed sequence.",
+        "Run the Selenium regression in CI with headless Chrome.",
         "Benchmark harness and a published performance baseline.",
         "Real KDF salt handling rather than fixed concatenation.",
-    ], 7.0, 2.2, 5.2, 3.2, size=9.4, bullet_color=RED, spacing=7)
+    ], 7.0, 2.2, 5.2, 3.2, size=9.2, bullet_color=RED, spacing=6)
     add_text(slide, "The reference path stays small enough to inspect; scale is future work.",
              0.65, 6.05, 11.8, 0.3, size=11, color=MUTED, italic=True)
     add_footer(slide, 21)
@@ -1298,10 +1302,10 @@ def slide_limits(prs):
         "bcrypt, scrypt, Argon2 and PBKDF2 are identified but not cracked. There is no "
         "GPU acceleration, so throughput stays in the CPU class. Dictionary mode loads "
         "the full wordlist into memory and de-duplicates it with a set, which will not "
-        "scale to multi-gigabyte lists. The dashboard result-panel bug should be fixed "
-        "and covered by a front-end test. There is no published performance baseline. "
-        "The salt option models simple concatenation, not a real KDF. The next steps map "
-        "one-to-one onto those gaps."
+        "scale to multi-gigabyte lists. The dashboard state defect is fixed, but its "
+        "Selenium regression is opt-in because CI does not provision Chrome yet. There "
+        "is no published performance baseline. The salt option models simple "
+        "concatenation, not a real KDF. The next steps map one-to-one onto those gaps."
     )
 
 
@@ -1312,7 +1316,7 @@ def slide_conclusion(prs):
         ("01", "One engine, two interfaces, one audit log — no behavioural drift."),
         ("02", "Ranked identification represents genuine ambiguity honestly."),
         ("03", "Arithmetic keyspace partitioning avoids duplicate work."),
-        ("04", "NTLM degrades gracefully without MD4; one front-end defect found."),
+        ("04", "NTLM degrades gracefully without MD4; dashboard defect found, fixed and tested."),
     ]
     for index, (number, text) in enumerate(items):
         col, row = index % 2, index // 2
@@ -1326,7 +1330,7 @@ def slide_conclusion(prs):
     add_text(slide, "A solid, honestly-scoped teaching and lab tool.",
              0.65, 5.45, 11.8, 0.45, size=17, color=MUTED, italic=True,
              align=PP_ALIGN.CENTER)
-    add_text(slide, "With salted-format support and a cleared-up result panel, it would be stronger.",
+    add_text(slide, "The dashboard defect is fixed; salted-format support remains the main gap.",
              0.65, 5.95, 11.8, 0.35, size=10.5, color=DIM,
              align=PP_ALIGN.CENTER)
     add_footer(slide, 22)
@@ -1339,8 +1343,8 @@ def slide_conclusion(prs):
         "answer. Its brute-force engine partitions a keyspace arithmetically rather than "
         "materialising it. NTLM support degrades gracefully on OpenSSL builds without "
         "MD4. Hands-on testing confirmed all of that and surfaced one reproducible "
-        "front-end defect. With salted-format support and a cleared-up result panel, it "
-        "would be a solid, honestly-scoped teaching and lab tool."
+        "front-end defect, which has now been fixed and covered by API and browser "
+        "regression tests. Salted-format support remains the main functional gap."
     )
 
 
@@ -1410,7 +1414,7 @@ def slide_questions(prs):
     add_line(slide, 0.8, 5.65, 8.5, 5.65, LINE, 0.6)
     add_text(slide, "github.com/MuadhElsayed/Hash-Cracker", 0.8, 5.8,
              7.0, 0.3, size=9.5, color=MUTED, font=MONO)
-    add_text(slide, "HashCrypt 2.1.0  ·  commit 225925d  ·  MIT licence",
+    add_text(slide, "HashCrypt 2.1.0  ·  main  ·  MIT licence",
              0.8, 6.15, 7.0, 0.3, size=9, color=DIM)
     add_text(slide, "Thank you.", 0.8, 6.65, 4.0, 0.35,
              size=14, color=TEXT, bold=True)
@@ -1461,7 +1465,8 @@ def main() -> None:
         "hash identification, password auditing, Python, SQLite, Flask, concurrency"
     )
     prs.core_properties.comments = (
-        "24-slide technical-report deck aligned with HashCrypt 2.1.0, commit 225925d."
+        "24-slide technical-report deck aligned with HashCrypt 2.1.0 main, "
+        "including the dashboard finding and fix."
     )
 
     slide_cover(prs)
